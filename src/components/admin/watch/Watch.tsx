@@ -12,7 +12,7 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { AllRouteType } from "../../../constants/constants";
+import { AllRouteType } from "../../../core/routing/routes";
 import { DropdownInterface, ItemDetail } from "../../../constants/interface";
 import ApiService from "../../../services/api.service";
 import "./Watch.scss";

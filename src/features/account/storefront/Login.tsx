@@ -1,11 +1,11 @@
 import { Toast } from 'primereact/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROLE } from '../../constants/constants';
-import { AuthResponseData, USER_ROLE } from '../../core/auth/types';
-import { clearAuthStorage, setAuth } from '../../core/auth/useAuth';
-import bg from '../../images/trees.png';
-import ApiService from '../../services/api.service';
+import { ROLE } from '../../../core/routing/routes';
+import { AuthResponseData, USER_ROLE } from '../../../core/auth/types';
+import { clearAuthStorage, setAuth } from '../../../core/auth/useAuth';
+import bg from '../assets/trees.png';
+import { accountApi } from '../api';
 import './Login.scss';
 
 type AuthTab = 'login' | 'register';
@@ -58,7 +58,7 @@ const LoginForm = () => {
         event.preventDefault();
         const data = { username, password };
         try {
-            const response = await ApiService.postLogin(data);
+            const response = await accountApi.postLogin(data);
             if (response.status === "success") {
                 handleAuthSuccess(response.data, "Đăng nhập thành công !");
             } else {
@@ -100,7 +100,7 @@ const LoginForm = () => {
 
         const data = { username: registerUsername, password: registerPassword };
         try {
-            const response = await ApiService.postRegister(data);
+            const response = await accountApi.postRegister(data);
             if (response.status === "success") {
                 handleAuthSuccess(response.data, "Đăng ký thành công !");
             } else {

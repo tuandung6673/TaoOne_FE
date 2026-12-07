@@ -13,7 +13,7 @@ import { A11y, Navigation, Pagination, Scrollbar } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/scss/navigation";
 import { CAM_KET, QUA_TANG } from "../../core/config/storeInfo";
-import { AllRouteType } from "../../constants/constants";
+import { AllRouteType } from "../../core/routing/routes";
 import { ProductCommentSummary } from "../../features/reviews/types";
 import { ItemDetail, SubImage } from "../../constants/interface";
 import { useCart } from "../../custom-hook/CartContext";

@@ -1,11 +1,11 @@
-@import "../../shared/styles/legacy-vars";
+@import "../../../shared/styles/legacy-vars";
 
 /* LoginForm.scss */
 
 .login-container {
     width: 100%;
     height: 100vh;
-    background-image: url('../../images/bg.jpg');
+    background-image: url('../assets/bg.jpg');
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

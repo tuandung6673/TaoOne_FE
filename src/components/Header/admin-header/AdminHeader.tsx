@@ -2,7 +2,7 @@ import './AdminHeader.scss';
 import { clearAuth } from '../../../core/auth/useAuth';
 
 import { Menubar } from 'primereact/menubar';
-import { AllRouteType, ROLE } from '../../../constants/constants';
+import { AllRouteType, ROLE } from '../../../core/routing/routes';
 import { Button } from 'primereact/button';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';

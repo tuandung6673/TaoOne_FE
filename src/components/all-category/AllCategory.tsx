@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useParams, useSearchParams } from "react-router-dom";
-import { AllRouteType, SORTFILTER } from "../../constants/constants";
+import { AllRouteType } from "../../core/routing/routes";
+import { SORTFILTER } from "../../constants/constants";
 import {
     BannerDetail,
     CategoryDetail,

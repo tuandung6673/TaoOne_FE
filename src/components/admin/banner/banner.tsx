@@ -11,7 +11,7 @@ import { Sidebar } from "primereact/sidebar";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ROLE } from "../../../constants/constants";
+import { ROLE } from "../../../core/routing/routes";
 import {
     BannerDetail,
     DropdownInterface,

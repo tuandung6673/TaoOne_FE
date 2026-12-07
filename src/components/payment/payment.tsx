@@ -8,11 +8,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
 import { BANK_INFO, TIEN_COC } from "../../constants/constants";
-import { Address, CartItem, ItemDetail, PaymentForm } from "../../constants/interface";
+import { Address } from "../../features/account/types";
+import { CartItem, ItemDetail, PaymentForm } from "../../constants/interface";
 import { useCart } from "../../custom-hook/CartContext";
 import { useAuth } from "../../core/auth/useAuth";
 import { useVoucher } from "../../custom-hook/VoucherContext";
 import QrLogo from "../../images/qr-code.jpg";
+import { accountApi } from "../../features/account/api";
 import ApiService from "../../services/api.service";
 import TelebotService from "../../core/notification/telebot.service";
 import VietnamUnitService from "../../core/location/vietnam_unit.service";
@@ -185,7 +187,7 @@ function Payment() {
 
     const fetchSavedAddresses = useCallback(async () => {
         try {
-            const res = await ApiService.getAddressList();
+            const res = await accountApi.getAddressList();
             const data = res?.data?.data ?? res?.data ?? res ?? [];
             const list: Address[] = Array.isArray(data) ? data : [];
             setSavedAddresses(list);

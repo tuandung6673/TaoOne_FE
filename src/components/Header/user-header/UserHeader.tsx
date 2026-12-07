@@ -1,7 +1,7 @@
 import queryString from "query-string";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { AllRouteType } from "../../../constants/constants";
+import { AllRouteType } from "../../../core/routing/routes";
 import { useCart } from "../../../custom-hook/CartContext";
 import { useTheme } from "../../../core/theme/ThemeContext";
 import headerLogo from "../../../images/Tao one den.png";

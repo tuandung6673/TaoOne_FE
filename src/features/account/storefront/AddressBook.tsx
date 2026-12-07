@@ -6,9 +6,9 @@ import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
 import { Toast } from "primereact/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Address } from "../../constants/interface";
-import ApiService from "../../services/api.service";
-import VietnamUnitService from "../../core/location/vietnam_unit.service";
+import { Address } from "../types";
+import { accountApi } from "../api";
+import VietnamUnitService from "../../../core/location/vietnam_unit.service";
 import "./AddressBook.scss";
 
 interface LocationOption {
@@ -34,7 +34,7 @@ function AddressBook() {
     const fetchAddresses = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await ApiService.getAddressList();
+            const res = await accountApi.getAddressList();
             const data = res?.data?.data ?? res?.data ?? res ?? [];
             setAddresses(Array.isArray(data) ? data : []);
         } catch (error) {
@@ -144,7 +144,7 @@ function AddressBook() {
 
         setSaving(true);
         try {
-            const response = await ApiService.postAddress(form);
+            const response = await accountApi.postAddress(form);
             if (response?.status && response.status !== "success") {
                 throw new Error(response.message || "save failed");
             }
@@ -177,7 +177,7 @@ function AddressBook() {
             rejectLabel: "Hủy",
             accept: async () => {
                 try {
-                    await ApiService.deleteAddress(id);
+                    await accountApi.deleteAddress(id);
                     toast.current?.show({
                         severity: "success",
                         summary: "Thành công",
@@ -198,7 +198,7 @@ function AddressBook() {
     const handleSetDefault = async (id?: string) => {
         if (!id) return;
         try {
-            const response = await ApiService.setDefaultAddress(id);
+            const response = await accountApi.setDefaultAddress(id);
             if (response?.status && response.status !== "success") {
                 throw new Error(response.message || "set default failed");
             }

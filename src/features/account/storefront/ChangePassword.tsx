@@ -1,7 +1,7 @@
 import { Button } from "primereact/button";
 import { Toast } from "primereact/toast";
 import { useCallback, useRef, useState } from "react";
-import ApiService from "../../services/api.service";
+import { accountApi } from "../api";
 import "./ChangePassword.scss";
 
 function ChangePassword() {
@@ -37,7 +37,7 @@ function ChangePassword() {
 
         setSaving(true);
         try {
-            const response = await ApiService.postChangePassword({
+            const response = await accountApi.postChangePassword({
                 old_password: oldPassword,
                 new_password: newPassword,
             });

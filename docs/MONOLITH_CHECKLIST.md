@@ -9,7 +9,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | 0 | Chuẩn bị, đo mức nền | ✅ Xong |
 | 1 | Core | ✅ Xong, chờ kiểm tra tay |
 | 2 | Shared | ✅ Xong, chờ kiểm tra tay |
-| 3 | Feature mẫu: `news` | ⬜ Chưa làm |
+| 3 | Feature mẫu: `news` | ✅ Xong, chờ duyệt |
 | 4 | Các feature còn lại | ⬜ Chưa làm |
 | 5 | Gỡ phụ thuộc chéo | ⬜ Chưa làm |
 | 6 | Khoá ranh giới bằng ESLint | ⬜ Chưa làm |
@@ -98,11 +98,27 @@ Cố ý chưa gộp, vì cách xử lý khác nhau: ngày kèm giờ (tư vấn,
 
 ## Giai đoạn 3: Feature mẫu `news`
 
-- [ ] Chuyển màn hình khách và admin vào `features/news`
-- [ ] Tách API tin tức khỏi `api.service`
-- [ ] Tách type tin tức khỏi `interface`
-- [ ] Type check và build đạt mức nền
+- [x] Chuyển màn hình khách và admin vào `features/news`
+- [x] Tách API tin tức khỏi `api.service`
+- [x] Tách type tin tức khỏi `interface`
+- [x] `news` chỉ import `core` và thư viện ngoài
+- [x] Bỏ 2 file SCSS rỗng của màn hình admin
+- [x] Type check 0 lỗi; build đạt, vẫn 1 warning cũ; CSS không đổi
+- [ ] Kiểm tra tay: danh sách, chi tiết, tin liên quan, thêm, sửa, xoá
 - [ ] Chủ dự án duyệt cách tổ chức
+
+### Quy ước cho mỗi feature
+
+```
+features/<tên>/
+  index.ts      # cổng công khai, bên ngoài chỉ import từ đây
+  api.ts        # các lời gọi API của feature
+  types.ts      # type của feature
+  storefront/   # màn hình khách hàng
+  admin/        # màn hình quản trị
+```
+
+Chỉ tạo file hoặc thư mục khi feature thực sự có nội dung cho nó (nguyên tắc 6).
 
 ## Giai đoạn 4: Các feature còn lại
 

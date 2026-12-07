@@ -12,8 +12,8 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { NewsDetail } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { NewsDetail } from "../types";
+import { newsApi } from "../api";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Tin tức" }];
@@ -38,7 +38,7 @@ const NewsAdmin = () => {
     const fetchNews = useCallback(async (params: typeof newsParams) => {
         try {
             const queryParams = queryString.stringify(params);
-            const response = await ApiService.getNewsList(queryParams);
+            const response = await newsApi.getNewsList(queryParams);
             setRecordsTotal(response.data.recordsTotal);
             setNewsList(response.data.data);
         } catch (err) {
@@ -73,7 +73,7 @@ const NewsAdmin = () => {
 
     const deleteNews = useCallback(async () => {
         try {
-            const response = await ApiService.deleteNews(selectedId || "");
+            const response = await newsApi.deleteNews(selectedId || "");
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

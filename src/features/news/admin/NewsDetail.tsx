@@ -8,11 +8,11 @@ import queryString from 'query-string';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Editor as TinyMCEEditor } from "tinymce";
-import { NewsDetail } from "../../../../constants/interface";
-import { useSpinner } from "../../../../core/spinner/SpinnerContext";
-import { uploadImage } from "../../../../core/storage/uploadImage";
-import ApiService from "../../../../services/api.service";
-import ImagePickerDialog from "../../../../core/storage/ImagePickerDialog";
+import { NewsDetail } from "../types";
+import { useSpinner } from "../../../core/spinner/SpinnerContext";
+import { uploadImage } from "../../../core/storage/uploadImage";
+import { newsApi } from "../api";
+import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
@@ -74,7 +74,7 @@ const NewsAdminDetail = () => {
         const fetchDetailNews = async () => {
             try {
                 const queryParam = queryString.stringify({ id: newsId, slug: "" });
-                const detailBanner = await ApiService.getNewsDetail(queryParam);
+                const detailBanner = await newsApi.getNewsDetail(queryParam);
                 setNewsDetail(detailBanner.data);
                 setImageUrl(detailBanner.data.thumbnailUrl);
             } catch (error) {
@@ -117,7 +117,7 @@ const NewsAdminDetail = () => {
             delete data.id;
         }
         try {
-            const response = await ApiService.postNews(data);
+            const response = await newsApi.postNews(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

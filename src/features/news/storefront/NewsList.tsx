@@ -3,8 +3,8 @@ import { Paginator, PaginatorPageChangeEvent } from 'primereact/paginator';
 import queryString from 'query-string';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NewsDetail } from '../../constants/interface';
-import ApiService from '../../services/api.service';
+import { NewsDetail } from '../types';
+import { newsApi } from '../api';
 import './NewsList.scss';
 
 const stripHtmlAndDecode = (html: string) => {
@@ -30,7 +30,7 @@ const NewsList = () => {
                     offSet: first,
                     pageSize: rows,
                 });
-                const response = await ApiService.getNewsList(queryParams);
+                const response = await newsApi.getNewsList(queryParams);
                 setRecordsTotal(response.data.recordsTotal);
                 setNewsList(response.data.data);
             } catch (error) {

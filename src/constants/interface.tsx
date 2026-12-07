@@ -73,19 +73,6 @@ export class UserInfo {
     address: string = "";
 }
 
-export class NewsDetail {
-    id?: string = ""
-    title : string = ""
-    slug : string = ""
-    thumbnailUrl : string = ""
-    coverImageUrl : string = ""
-    excerpt : string = "" 
-    contentHtml : string = ""
-    publishedAt : string = ""
-    updatedAt : string = ""
-    status : number = 1
-}
-
 export interface OrderProductItem {
     payment_id?: string;
     product_id: string;

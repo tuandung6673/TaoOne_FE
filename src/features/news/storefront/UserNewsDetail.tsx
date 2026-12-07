@@ -4,8 +4,8 @@ import { MenuItem } from 'primereact/menuitem';
 import queryString from 'query-string';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from "react-router-dom";
-import { NewsDetail } from '../../../constants/interface';
-import ApiService from '../../../services/api.service';
+import { NewsDetail } from '../types';
+import { newsApi } from '../api';
 import './UserNewsDetail.scss';
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "/" };
@@ -33,7 +33,7 @@ const UserNewsDetail = () => {
 
         const fetchDetailNews = async () => {
             const params = queryString.stringify({ id: null, slug: newsSlug });
-            const response = await ApiService.getNewsDetail(params);
+            const response = await newsApi.getNewsDetail(params);
             setNewsDetail(response.data);
             setBreadcrumbItems([
                 { label: "Tin tức", url: "/news" },
@@ -43,7 +43,7 @@ const UserNewsDetail = () => {
 
         const fetchRelatedNews = async () => {
             const params = queryString.stringify({ currentNews: newsSlug });
-            const response = await ApiService.getNewsRelated(params);
+            const response = await newsApi.getNewsRelated(params);
             setRelatedNews(response.data.data);
         };
 

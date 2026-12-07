@@ -1,0 +1,156 @@
+# Checklist chuẩn hoá kiến trúc Modular Monolith
+
+Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
+
+## Tiến độ
+
+| Giai đoạn | Nội dung | Trạng thái |
+|---|---|---|
+| 0 | Chuẩn bị, đo mức nền | ✅ Xong |
+| 1 | Core | ⬜ Chưa làm |
+| 2 | Shared | ⬜ Chưa làm |
+| 3 | Feature mẫu: `news` | ⬜ Chưa làm |
+| 4 | Các feature còn lại | ⬜ Chưa làm |
+| 5 | Gỡ phụ thuộc chéo | ⬜ Chưa làm |
+| 6 | Khoá ranh giới bằng ESLint | ⬜ Chưa làm |
+| 7 | Test | ⬜ Chưa làm |
+
+## 6 nguyên tắc kiến trúc
+
+1. Feature không được phụ thuộc trực tiếp vào feature khác.
+2. Shared không chứa business logic của từng feature.
+3. Core chứa các capability dùng chung ở cấp ứng dụng.
+4. UI component không phụ thuộc API nghiệp vụ.
+5. Mỗi feature có thể phát triển và kiểm thử tương đối độc lập.
+6. Không tạo abstraction chỉ vì nghĩ rằng có thể cần trong tương lai.
+
+## Cấu trúc đích
+
+```
+src/
+  app/        # router, providers, layouts, header, trang ghép nhiều feature
+  core/       # auth, http, storage, notification, location, theme, spinner, config
+  shared/     # ui thuần, utils format
+  features/
+    catalog/    # sản phẩm, danh mục, tìm kiếm, banner (cả phần admin)
+    sales/      # giỏ hàng, voucher, thanh toán, đơn hàng
+    account/    # hồ sơ, sổ địa chỉ, đổi mật khẩu
+    reviews/    # bình luận, đánh giá
+    news/
+    marketing/  # sự kiện, LeadForm, tư vấn
+    reporting/  # dashboard, import, doanh số
+```
+
+Chiều phụ thuộc: `app` → `features` → `core` → `shared`.
+
+Phần admin nằm trong feature tương ứng. Giỏ hàng, voucher và thanh toán gộp trong `sales`.
+
+## Giai đoạn 0: Chuẩn bị
+
+- [x] Xác nhận nhánh `monolith` sạch, không còn file sửa dở
+- [x] Build production chạy được
+- [x] Type check chạy được
+- [x] Ghi lại kết quả test hiện tại
+- [x] Lập checklist này
+
+### Mức nền
+
+Các giai đoạn sau không được làm kết quả xấu đi so với bảng này.
+
+| Hạng mục | Kết quả |
+|---|---|
+| `npm run build` | Thành công, 1 warning (`ProductItem.tsx`: `addToCart` không dùng) |
+| Type check | 68 file, 0 lỗi |
+| Test | 1 suite fail (Jest không đọc được `query-string` dạng ESM), 0 test chạy |
+| JS chính (gzip) | 793.33 kB |
+| CSS chính (gzip) | 74.43 kB |
+
+Ghi chú: `tsconfig.json` được giữ nguyên theo quyết định của chủ dự án. `npx tsc --noEmit` báo lỗi cấu hình (`moduleResolution: bundler` cần TypeScript 5, dự án dùng 4.9.5), nên type check được chạy bằng script tạm, chỉ ghi đè thành `node` trong bộ nhớ.
+
+## Giai đoạn 1: Core
+
+- [ ] `core/auth`: `useAuth`, kiểm tra JWT, route guard; mọi chỗ xoá token dùng chung `clearAuth`
+- [ ] `core/http`: axios instance và interceptor
+- [ ] `core/storage`: Firebase config và upload
+- [ ] `core/notification`: Telegram
+- [ ] `core/location`: API địa giới Việt Nam
+- [ ] `core/theme`, `core/spinner`
+- [ ] `core/config`: biến môi trường, bỏ 2 file `environments/` rỗng
+- [ ] Type check và build đạt mức nền
+
+## Giai đoạn 2: Shared
+
+- [ ] Chuyển UI thuần vào `shared/ui`
+- [ ] Gom hàm format vào `shared/utils` (chỉ gộp hàm có hành vi giống nhau)
+- [ ] Xác nhận `shared` không import `features`, `core` hay API nghiệp vụ
+- [ ] Type check và build đạt mức nền
+
+## Giai đoạn 3: Feature mẫu `news`
+
+- [ ] Chuyển màn hình khách và admin vào `features/news`
+- [ ] Tách API tin tức khỏi `api.service`
+- [ ] Tách type tin tức khỏi `interface`
+- [ ] Type check và build đạt mức nền
+- [ ] Chủ dự án duyệt cách tổ chức
+
+## Giai đoạn 4: Các feature còn lại
+
+Mỗi feature gồm: màn hình, API, type, constant riêng.
+
+- [ ] `reviews`
+- [ ] `marketing`
+- [ ] `account`
+- [ ] `reporting`
+- [ ] `catalog`
+- [ ] `sales`
+- [ ] Chuyển router, providers, layouts, header vào `app`
+- [ ] Xoá `components/`, `services/`, `constants/`, `custom-hook/` cũ
+- [ ] Type check và build đạt mức nền
+
+## Giai đoạn 5: Gỡ phụ thuộc chéo
+
+- [ ] Chi tiết sản phẩm nhận đánh giá, LeadForm, thêm giỏ hàng từ `app`
+- [ ] Thanh toán nhận địa chỉ và thông tin sản phẩm từ `app`
+- [ ] Bỏ phần gắn `useCart` không dùng trong `ProductItem`
+- [ ] Không còn import trực tiếp giữa các feature
+- [ ] Type check và build đạt mức nền
+
+## Giai đoạn 6: Khoá ranh giới
+
+- [ ] Thêm luật `import/no-restricted-paths`
+- [ ] Thử một import sai để chắc chắn luật báo lỗi
+- [ ] Cập nhật README về cấu trúc và quy tắc
+
+## Giai đoạn 7: Test
+
+- [ ] Sửa cấu hình Jest cho thư viện ESM
+- [ ] Thay test mẫu của CRA
+- [ ] Test cho auth, giỏ hàng, voucher
+- [ ] Toàn bộ test pass
+
+## Kiểm tra tay
+
+Chạy lại các luồng liên quan sau mỗi giai đoạn có thay đổi code.
+
+### Khách hàng
+- [ ] Trang chủ: banner, danh sách sản phẩm
+- [ ] Danh mục: lọc, sắp xếp
+- [ ] Tìm kiếm sản phẩm
+- [ ] Chi tiết sản phẩm: ảnh, bình luận, gửi đánh giá, form tư vấn
+- [ ] Giỏ hàng: thêm, đổi số lượng, xoá, áp voucher
+- [ ] Thanh toán: mua ngay và mua từ giỏ, chọn địa chỉ, đặt hàng
+- [ ] Đăng ký, đăng nhập, đăng xuất
+- [ ] Tài khoản: sổ địa chỉ, đổi mật khẩu, lịch sử mua hàng
+- [ ] Tin tức: danh sách, chi tiết
+- [ ] Trang sự kiện: gửi form
+- [ ] Đổi giao diện sáng/tối
+
+### Admin
+- [ ] Đăng nhập, chặn tài khoản không phải admin, đăng xuất
+- [ ] Dashboard
+- [ ] Banner, danh mục, sản phẩm: thêm, sửa, xoá, chọn và upload ảnh
+- [ ] Đơn hàng: xem, đổi trạng thái
+- [ ] Voucher: thêm, sửa, xoá
+- [ ] Tin tức: thêm, sửa, xoá
+- [ ] Bình luận: duyệt, xoá
+- [ ] Tư vấn, import, lịch sử import, doanh số

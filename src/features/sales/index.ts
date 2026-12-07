@@ -7,3 +7,4 @@ export { default as Voucher } from "./admin/Voucher";
 export { default as VoucherDetail } from "./admin/VoucherDetail";
 export { CartProvider, useCart } from "./state/CartContext";
 export { VoucherProvider, useVoucher } from "./state/VoucherContext";
+export type { CartItem } from "./types";

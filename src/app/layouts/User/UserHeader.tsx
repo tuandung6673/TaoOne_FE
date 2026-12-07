@@ -2,13 +2,13 @@ import queryString from "query-string";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AllRouteType } from "../../../core/routing/routes";
-import { useCart } from "../../../features/sales/state/CartContext";
+import { useCart } from "../../../features/sales";
 import { useTheme } from "../../../core/theme/ThemeContext";
 import headerLogo from "../../assets/Tao one den.png";
 import "./UserHeader.scss";
 
 import { OverlayPanel } from "primereact/overlaypanel";
-import { CartItem } from "../../../features/sales/types";
+import { CartItem } from "../../../features/sales";
 import { useAuth } from "../../../core/auth/useAuth";
 import { formatNumber } from "../../../shared/utils/format";
 

@@ -1,43 +1,20 @@
-// import { Button } from "primereact/button";
 import { useNavigate } from "react-router";
 import { useRef } from "react";
 import { ItemDetail } from "../types";
-import { useCart } from "../../sales/state/CartContext";
 import "./ProductItem.scss";
 
 interface Props {
     productItem: ItemDetail;
-    onAddToCart?: (productName: string) => void;
 }
 
-function ProductItem({ productItem, onAddToCart }: Props) {
+function ProductItem({ productItem }: Props) {
     const navigate = useNavigate();
-    const { addToCart } = useCart();
     const touchStartTime = useRef<number>(0);
     const touchStartPosition = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
     
     const directProductDetail = (productItem: ItemDetail) => {
         navigate(`/${productItem.category_code}/${productItem.id}`)
     }
-
-    // const handleAddToCart = (e: React.MouseEvent) => {
-    //     e.stopPropagation(); // Prevent navigation to product detail
-    //     addToCart({
-    //         id: productItem.id,
-    //         name: productItem.name || "",
-    //         price: productItem.price,
-    //         salePrice: productItem.salePrice,
-    //         img: productItem.img || "",
-    //         quantity: 1,
-    //         category_code: productItem.category_code,
-    //         category_detail_name: productItem.category_detail_name
-    //     });
-        
-    //     // Call the callback to show toast from parent component
-    //     if (onAddToCart) {
-    //         onAddToCart(productItem.name || "");
-    //     }
-    // };
 
     const handleTouchStart = (e: React.TouchEvent) => {
         touchStartTime.current = Date.now();
@@ -93,14 +70,6 @@ function ProductItem({ productItem, onAddToCart }: Props) {
                     </span>
                 )}
             </div>
-            {/* <div className="product-item-add-to-cart">
-                <Button
-                    icon="pi pi-shopping-bag"
-                    size="small"
-                    onClick={handleAddToCart}
-                    className="product-item-cart-button"
-                />
-            </div> */}
         </div>
     );
 }

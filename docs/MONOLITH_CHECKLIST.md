@@ -11,7 +11,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | 2 | Shared | ✅ Xong, chờ kiểm tra tay |
 | 3 | Feature mẫu: `news` | ✅ Xong, chờ duyệt |
 | 4 | Các feature còn lại | ✅ Xong, chờ kiểm tra tay |
-| 5 | Gỡ phụ thuộc chéo | ⬜ Chưa làm |
+| 5 | Gỡ phụ thuộc chéo | ✅ Xong, chờ kiểm tra tay |
 | 6 | Khoá ranh giới bằng ESLint | ⬜ Chưa làm |
 | 7 | Test | ⬜ Chưa làm |
 
@@ -140,18 +140,21 @@ Chỉ tạo file hoặc thư mục khi feature thực sự có nội dung cho n�
 
 Ghi chú:
 - `PurchaseHistory` thuộc `sales` vì là dữ liệu đơn hàng; `app` vẫn đặt nó trong trang tài khoản.
-- `EventLandingAppleWatch` không route nào dùng, được giữ trong `marketing` chờ quyết định xoá.
-- `src/images/` còn 3 ảnh và `src/logo.svg` không nơi nào dùng, chờ quyết định xoá.
-- 12 import chéo giữa feature đang trỏ thẳng vào file, sẽ gỡ ở giai đoạn 5.
+- Đã xoá `EventLandingAppleWatch`, 3 ảnh và `logo.svg` không nơi nào dùng (chủ dự án đồng ý).
 
 ## Giai đoạn 5: Gỡ phụ thuộc chéo
 
-- [ ] Chi tiết sản phẩm nhận đánh giá, LeadForm, thêm giỏ hàng từ `app`
-- [ ] Thanh toán nhận địa chỉ và thông tin sản phẩm từ `app`
-- [ ] Trang sửa voucher nhận danh mục sản phẩm từ `app`
-- [ ] Bỏ phần gắn `useCart` không dùng trong `ProductItem`
-- [ ] Không còn import trực tiếp giữa các feature
-- [ ] Type check và build đạt mức nền
+- [x] Chi tiết sản phẩm nhận đánh giá, LeadForm, thêm giỏ hàng từ `app`
+- [x] Thanh toán nhận địa chỉ và thông tin sản phẩm từ `app`
+- [x] Trang sửa voucher nhận danh mục sản phẩm từ `app`
+- [x] Bỏ `useCart` và callback thêm giỏ không bao giờ được gọi trong `ProductItem`
+- [x] `app` chỉ import feature qua `index.ts`
+- [x] Không còn import trực tiếp giữa các feature (0)
+- [x] Type check 0 lỗi; build không còn warning
+- [x] So sánh trước/sau với API giả: nội dung hiển thị, giỏ hàng và request giống hệt
+- [ ] Kiểm tra tay: chi tiết sản phẩm, thêm giỏ, gửi đánh giá, thanh toán, sửa voucher
+
+Các trang ghép nằm ở `src/app/pages/`: `ProductDetailPage`, `PaymentPage`, `VoucherDetailPage`.
 
 ## Giai đoạn 6: Khoá ranh giới
 

@@ -4,3 +4,4 @@ export { default as AccountOverview } from "./storefront/AccountOverview";
 export { default as AddressBook } from "./storefront/AddressBook";
 export { default as ChangePassword } from "./storefront/ChangePassword";
 export { default as LoginForm } from "./storefront/Login";
+export { accountApi } from "./api";

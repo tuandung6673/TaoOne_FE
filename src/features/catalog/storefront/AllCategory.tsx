@@ -1,5 +1,4 @@
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
@@ -46,7 +45,6 @@ function AllCategory() {
     const [queryParams] = useSearchParams();
     const ctgDetailId = queryParams.get("ctgDetail");
     const op = useRef<OverlayPanel>(null);
-    const toast = useRef<Toast>(null);
 
     const sortFilterLabel =
         SORT_OPTIONS.find((option) => option.value === sortFilterValue)
@@ -127,17 +125,8 @@ function AllCategory() {
         op.current?.hide();
     }, []);
 
-    const handleAddToCart = useCallback((productName: string) => {
-        toast.current?.show({
-            severity: "success",
-            summary: "Thành công",
-            detail: `Đã thêm ${productName} vào giỏ hàng!`,
-        });
-    }, []);
-
     return (
         <div className="all-category-main">
-            <Toast ref={toast} position="top-right" />
             <h1>{categoryName ? CATEGORY_TITLES[categoryName] ?? "" : ""}</h1>
             <div className="all-category-carousel-custom">
                 <Carousel
@@ -218,7 +207,6 @@ function AllCategory() {
                     <ProductItem
                         productItem={item}
                         key={item.id}
-                        onAddToCart={handleAddToCart}
                     />
                 ))}
             </div>

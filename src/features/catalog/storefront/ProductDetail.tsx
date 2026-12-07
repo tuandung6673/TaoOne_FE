@@ -4,7 +4,7 @@ import { Button } from "primereact/button";
 import { TabPanel, TabView } from "primereact/tabview";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Zoom from "react-medium-image-zoom";
 import "react-medium-image-zoom/dist/styles.css";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,22 +14,16 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/scss/navigation";
 import { CAM_KET, QUA_TANG } from "../../../core/config/storeInfo";
 import { AllRouteType } from "../../../core/routing/routes";
-import { ProductCommentSummary } from "../../reviews/types";
 import { ItemDetail, SubImage } from "../types";
-import { useCart } from "../../sales/state/CartContext";
 import GiftIcon from "../assets/giftbox.png";
 import saleLogo from "../assets/sale_tag_2.png";
-import { reviewsApi } from "../../reviews/api";
 import { catalogApi } from "../api";
-import LeadForm from "../../marketing/storefront/LeadForm";
-import ProductCommentSection from "../../reviews/storefront/ProductCommentSection";
 import StarRating from "../../../shared/ui/StarRating";
 import ProductItem from "./ProductItem";
 import "./ProductDetail.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "/" };
 const REVIEWS_TAB_INDEX = 3;
-const EMPTY_COMMENT_SUMMARY: ProductCommentSummary = { average_rating: 0, total_count: 0, comments: [] };
 
 const RELATED_PRODUCTS_BREAKPOINTS = {
     1200: { slidesPerView: 4, spaceBetween: 25 },
@@ -50,7 +44,28 @@ const formatNumber = (number: number) => new Intl.NumberFormat("de-DE").format(n
 const parseSizes = (size?: string) =>
     size ? size.split(",").map((s) => s.trim()) : [];
 
-function ProductDetail() {
+// Dữ liệu sản phẩm gửi ra ngoài khi khách bấm "Thêm giỏ hàng".
+export interface AddedProduct {
+    id: string;
+    name: string;
+    price: number;
+    salePrice: number;
+    img: string;
+    quantity: number;
+    category_code?: string;
+    category_detail_name?: string;
+    size?: string;
+}
+
+// Phần thuộc feature khác được `app` truyền vào, catalog không import chúng.
+interface Props {
+    onAddToCart: (product: AddedProduct) => void;
+    rating: { average_rating: number; total_count: number };
+    renderReviews: (productId?: string) => ReactNode;
+    renderLeadForm: (productName: string) => ReactNode;
+}
+
+function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: Props) {
     const toast = useRef<Toast>(null);
     const navigate = useNavigate();
     const [detailData, setDetailData] = useState<ItemDetail>(new ItemDetail());
@@ -59,9 +74,6 @@ function ProductDetail() {
     const [selectedSize, setSelectedSize] = useState<string>("");
     const { categoryName, itemId } = useParams();
     const [breadcrumbItems, setBreadcrumbItems] = useState<MenuItem[]>([]);
-    const { addToCart } = useCart();
-    const [commentSummary, setCommentSummary] = useState<ProductCommentSummary>(EMPTY_COMMENT_SUMMARY);
-    const [commentLoading, setCommentLoading] = useState(false);
     const [activeTabIndex, setActiveTabIndex] = useState(0);
 
     const categoryBreadcrumbItems = useMemo(
@@ -106,24 +118,9 @@ function ProductDetail() {
         return Math.round((1 - detailData.salePrice / detailData.price) * 100);
     }, [detailData.price, detailData.salePrice]);
 
-    const fetchComments = useCallback(async () => {
-        if (!itemId) return;
-
-        setCommentLoading(true);
-        try {
-            const res = await reviewsApi.getProductCommentsByProduct(itemId);
-            setCommentSummary(res?.data ?? EMPTY_COMMENT_SUMMARY);
-        } catch (err) {
-            console.error(err);
-        } finally {
-            setCommentLoading(false);
-        }
-    }, [itemId]);
-
     useEffect(() => {
         setActiveTabIndex(0);
-        fetchComments();
-    }, [fetchComments]);
+    }, [itemId]);
 
     const handleViewReviews = useCallback(() => {
         setActiveTabIndex(REVIEWS_TAB_INDEX);
@@ -188,7 +185,7 @@ function ProductDetail() {
     const bagnow = useCallback(() => {
         if (!detailData.id) return;
 
-        addToCart({
+        onAddToCart({
             id: detailData.id,
             name: detailData.name || "",
             price: detailData.price,
@@ -205,15 +202,7 @@ function ProductDetail() {
             summary: "Thành công",
             detail: "Đã thêm sản phẩm vào giỏ hàng!",
         });
-    }, [addToCart, detailData, selectedSize]);
-
-    const handleAddToCart = useCallback((productName: string) => {
-        toast.current?.show({
-            severity: "success",
-            summary: "Thành công",
-            detail: `Đã thêm ${productName} vào giỏ hàng!`,
-        });
-    }, []);
+    }, [onAddToCart, detailData, selectedSize]);
 
     return (
         <div className="product">
@@ -276,11 +265,11 @@ function ProductDetail() {
                             </div>
                         )}
                         <div className="product_rating" onClick={handleViewReviews}>
-                            <StarRating value={commentSummary.average_rating} size={14} />
-                            {commentSummary.total_count > 0 ? (
+                            <StarRating value={rating.average_rating} size={14} />
+                            {rating.total_count > 0 ? (
                                 <>
-                                    <span className="product_rating_score">{commentSummary.average_rating.toFixed(1)}</span>
-                                    <span className="product_rating_count">({commentSummary.total_count} đánh giá)</span>
+                                    <span className="product_rating_score">{rating.average_rating.toFixed(1)}</span>
+                                    <span className="product_rating_count">({rating.total_count} đánh giá)</span>
                                 </>
                             ) : (
                                 <span className="product_rating_count">Chưa có đánh giá — Hãy là người đầu tiên</span>
@@ -350,7 +339,7 @@ function ProductDetail() {
                         </div>
                         <div className="lead_form_section">
                             <div className="lead_form_title">Đăng ký nhận ưu đãi</div>
-                            <LeadForm source={detailData.name || ""} />
+                            {renderLeadForm(detailData.name || "")}
                         </div>
                     </div>
                 </div>
@@ -385,10 +374,7 @@ function ProductDetail() {
                                         >
                                             {relatedProducts.map((item: ItemDetail, index: number) => (
                                                 <SwiperSlide key={index}>
-                                                    <ProductItem
-                                                        productItem={item}
-                                                        onAddToCart={handleAddToCart}
-                                                    />
+                                                    <ProductItem productItem={item} />
                                                 </SwiperSlide>
                                             ))}
                                         </Swiper>
@@ -396,13 +382,8 @@ function ProductDetail() {
                                 </div>
                             )}
                         </TabPanel>
-                        <TabPanel header={`Đánh giá (${commentSummary.total_count})`}>
-                            <ProductCommentSection
-                                productId={detailData.id}
-                                summary={commentSummary}
-                                loading={commentLoading}
-                                onCommentPosted={fetchComments}
-                            />
+                        <TabPanel header={`Đánh giá (${rating.total_count})`}>
+                            {renderReviews(detailData.id)}
                         </TabPanel>
                     </TabView>
                 </div>

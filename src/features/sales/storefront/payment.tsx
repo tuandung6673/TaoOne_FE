@@ -8,15 +8,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
 import { BANK_INFO, TIEN_COC } from "../constants";
-import { Address } from "../../account/types";
-import { ItemDetail } from "../../catalog/types";
 import { CartItem, PaymentForm } from "../types";
 import { useCart } from "../state/CartContext";
 import { useAuth } from "../../../core/auth/useAuth";
 import { useVoucher } from "../state/VoucherContext";
 import QrLogo from "../assets/qr-code.jpg";
-import { accountApi } from "../../account/api";
-import { catalogApi } from "../../catalog/api";
 import { salesApi } from "../api";
 import TelebotService from "../../../core/notification/telebot.service";
 import VietnamUnitService from "../../../core/location/vietnam_unit.service";
@@ -35,7 +31,31 @@ interface LocationOption {
     divisionType?: string;
 }
 
-function Payment() {
+// Sản phẩm "mua ngay" và địa chỉ đã lưu thuộc feature khác, được `app` truyền vào.
+interface PurchasableProduct {
+    name?: string;
+    img?: string;
+    price: number;
+    salePrice: number;
+}
+
+interface SavedAddress {
+    id?: string;
+    receiver_name: string;
+    phone: string;
+    tp: string;
+    qh: string;
+    px: string;
+    address: string;
+    is_default?: boolean;
+}
+
+interface Props {
+    getProductDetail: (id: string) => Promise<any>;
+    getAddressList: () => Promise<any>;
+}
+
+function Payment({ getProductDetail, getAddressList }: Props) {
     const [queryParams] = useSearchParams();
     const sizeOneItemSelected = queryParams.get('size');
     const [cityList, setCityList] = useState<LocationOption[]>([]);
@@ -46,7 +66,7 @@ function Payment() {
     const [selectDistrict, setSelectDistrict] = useState<number>();
     const [showThankYou, setShowThankYou] = useState(false);
     const toast = useRef<Toast>(null);
-    const [productDetail, setProductDetail] = useState<ItemDetail>();
+    const [productDetail, setProductDetail] = useState<PurchasableProduct>();
     const [paymentForm, setPaymentForm] = useState<PaymentForm>({
         ...new PaymentForm(),
         payment_method: PaymentMethod.CheckPayment,
@@ -57,7 +77,7 @@ function Payment() {
         PaymentMethod.CheckPayment
     );
     const { isLoggedIn } = useAuth();
-    const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+    const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
     const [selectedAddressId, setSelectedAddressId] = useState<string>();
     const { itemId } = useParams<{ itemId?: string }>();
     const { cartItems, clearCart } = useCart();
@@ -189,9 +209,9 @@ function Payment() {
 
     const fetchSavedAddresses = useCallback(async () => {
         try {
-            const res = await accountApi.getAddressList();
+            const res = await getAddressList();
             const data = res?.data?.data ?? res?.data ?? res ?? [];
-            const list: Address[] = Array.isArray(data) ? data : [];
+            const list: SavedAddress[] = Array.isArray(data) ? data : [];
             setSavedAddresses(list);
             const defaultAddress = list.find((addr) => addr.is_default) || list[0];
             if (defaultAddress) {
@@ -203,7 +223,7 @@ function Payment() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const applySavedAddress = useCallback(async (addr: Address) => {
+    const applySavedAddress = useCallback(async (addr: SavedAddress) => {
         setSelectedAddressId(addr.id);
         setFormError({});
         setPaymentForm((prev) => ({
@@ -303,7 +323,7 @@ function Payment() {
 
     const fetchDetailProduct = async (id: string) => {
         try {
-            const prdDetail = await catalogApi.getProductDetail(id);
+            const prdDetail = await getProductDetail(id);
             if (!prdDetail.data) {
                 toast.current?.show({
                     severity: "error",
@@ -331,7 +351,7 @@ function Payment() {
 
     const sendTeleMessage = async (
         formData: PaymentForm,
-        singleProduct?: ItemDetail,
+        singleProduct?: PurchasableProduct,
         multiProducts?: CartItem[]
     ) => {
         try {

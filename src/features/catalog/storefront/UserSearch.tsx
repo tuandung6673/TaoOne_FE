@@ -1,5 +1,4 @@
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
@@ -21,7 +20,6 @@ const UserSearch = () => {
     const [queryParams] = useSearchParams();
     const filter = queryParams.get("filter");
     const [banner, setBanner] = useState<BannerDetail[]>([]);
-    const toast = useRef<Toast>(null);
     const [sortFilterValue, setSortFilterValue] = useState<string>("");
     const [product, setProduct] = useState<ItemDetail[]>([]);
     const op = useRef<OverlayPanel>(null);
@@ -67,17 +65,8 @@ const UserSearch = () => {
         op.current?.hide();
     }, []);
 
-    const handleAddToCart = useCallback((productName: string) => {
-        toast.current?.show({
-            severity: "success",
-            summary: "Thành công",
-            detail: `Đã thêm ${productName} vào giỏ hàng!`,
-        });
-    }, []);
-
     return (
         <div className="user-search-main">
-            <Toast ref={toast} position="top-right" />
             <div className="user-search-carousel-custom">
                 <Carousel
                     autoPlay={true}
@@ -130,7 +119,6 @@ const UserSearch = () => {
                     <ProductItem
                         productItem={category}
                         key={category.id}
-                        onAddToCart={handleAddToCart}
                     />
                 ))}
             </div>

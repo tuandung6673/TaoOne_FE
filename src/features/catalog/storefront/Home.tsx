@@ -1,6 +1,5 @@
-import { Toast } from "primereact/toast";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useNavigate } from "react-router-dom";
@@ -25,7 +24,6 @@ function Home() {
     const [slides, setSlides] = useState<BannerDetail[]>([]);
     const [categories, setCategories] = useState<HomeCategory[]>([]);
     const navigate = useNavigate();
-    const toast = useRef<Toast>(null);
 
     useEffect(() => {
         const fetchSlides = async () => {
@@ -58,17 +56,8 @@ function Home() {
         [navigate]
     );
 
-    const handleAddToCart = useCallback((productName: string) => {
-        toast.current?.show({
-            severity: "success",
-            summary: "Thành công",
-            detail: `Đã thêm ${productName} vào giỏ hàng!`,
-        });
-    }, []);
-
     return (
         <div className="home-wrapper">
-            <Toast ref={toast} position="top-right" />
 
             <div className="home-carousel">
                 <Carousel
@@ -120,7 +109,6 @@ function Home() {
                                     >
                                         <ProductItem
                                             productItem={product}
-                                            onAddToCart={handleAddToCart}
                                         />
                                     </SwiperSlide>
                                 ))}

@@ -10,9 +10,7 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Category, CategoryDetail } from "../../catalog/types";
 import { VoucherModel } from "../types";
-import { catalogApi } from "../../catalog/api";
 import { salesApi } from "../api";
 import { formatDateParam } from "../../../shared/utils/format";
 import "./VoucherDetail.scss";
@@ -35,7 +33,24 @@ addLocale("vi", {
     clear: "Xóa"
 });
 
-function VoucherDetail() {
+// Danh mục sản phẩm thuộc catalog, được `app` truyền vào.
+interface ScopeCategory {
+    id?: string;
+    code: string;
+    name: string;
+}
+
+interface ScopeCategoryDetail {
+    id: string;
+    name: string;
+}
+
+interface Props {
+    getCategoryList: (queryParams: string) => Promise<any>;
+    getCategoryDetailList: (queryParams: string) => Promise<any>;
+}
+
+function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
     const navigate = useNavigate();
     const { voucherId } = useParams<{ voucherId?: string }>();
     const toast = useRef<Toast>(null);
@@ -45,34 +60,34 @@ function VoucherDetail() {
     const [formData, setFormData] = useState<VoucherModel>(new VoucherModel());
     const [dateRange, setDateRange] = useState<(Date | null)[] | null>(null);
 
-    const [categoryOptions, setCategoryOptions] = useState<Category[]>([]);
+    const [categoryOptions, setCategoryOptions] = useState<ScopeCategory[]>([]);
     const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-    const [detailsByCategory, setDetailsByCategory] = useState<Record<string, CategoryDetail[]>>({});
+    const [detailsByCategory, setDetailsByCategory] = useState<Record<string, ScopeCategoryDetail[]>>({});
     const [selectedDetailsMap, setSelectedDetailsMap] = useState<Record<string, string[]>>({});
 
     const fetchCategoryOptions = useCallback(async () => {
         try {
-            const res = await catalogApi.getCategoryList(queryString.stringify({ filter: "" }));
-            const data: Category[] = res?.data?.data ?? [];
+            const res = await getCategoryList(queryString.stringify({ filter: "" }));
+            const data: ScopeCategory[] = res?.data?.data ?? [];
             setCategoryOptions(data);
             return data;
         } catch (err) {
             setCategoryOptions([]);
             return [];
         }
-    }, []);
+    }, [getCategoryList]);
 
     // CategoryDetail chỉ lọc được theo category_code — categoryId vẫn dùng làm key lưu trữ/submit.
     const fetchCategoryDetails = useCallback(async (categoryId: string, categoryCode: string) => {
         try {
-            const res = await catalogApi.getCategoryDetailList(queryString.stringify({ category_code: categoryCode }));
+            const res = await getCategoryDetailList(queryString.stringify({ category_code: categoryCode }));
             setDetailsByCategory((prev) => ({ ...prev, [categoryId]: res?.data?.data ?? [] }));
         } catch (err) {
             setDetailsByCategory((prev) => ({ ...prev, [categoryId]: [] }));
         }
-    }, []);
+    }, [getCategoryDetailList]);
 
-    const fetchVoucherDetail = useCallback(async (id: string, categoryList: Category[]) => {
+    const fetchVoucherDetail = useCallback(async (id: string, categoryList: ScopeCategory[]) => {
         try {
             const res = await salesApi.getVoucherDetail(id);
             const detail: VoucherModel = res?.data ?? res;

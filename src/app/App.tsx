@@ -2,9 +2,9 @@ import 'primeflex/primeflex.css';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import './App.scss';
 import { Advise, PromoAppleWatch4 } from '../features/marketing';
-import { Banner, Category, WatchDetail, Watch, AllCategory, Home, ProductDetail, UserSearch } from '../features/catalog';
+import { Banner, Category, WatchDetail, Watch, AllCategory, Home, UserSearch } from '../features/catalog';
 import { Dashboard, Import, ImportHistory, SaleRecordList } from '../features/reporting';
-import { Order, VoucherDetail, Voucher, PurchaseHistory, Cart, Payment, CartProvider, VoucherProvider } from '../features/sales';
+import { Order, Voucher, PurchaseHistory, Cart, CartProvider, VoucherProvider } from '../features/sales';
 import { ProductCommentAdmin } from '../features/reviews';
 import { AccountLayout, AccountOverview, AddressBook, ChangePassword, LoginForm } from '../features/account';
 import { NewsAdmin, NewsAdminDetail, NewsList, UserNewsDetail } from '../features/news';
@@ -14,6 +14,9 @@ import Spinner from '../core/spinner/Spinner';
 import { ACCOUNT_ROUTE, AllRouteType, ROLE } from '../core/routing/routes';
 import { SpinnerProvider } from '../core/spinner/SpinnerContext';
 import AdminLayout from './layouts/Admin/AdminLayout';
+import PaymentPage from './pages/PaymentPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import VoucherDetailPage from './pages/VoucherDetailPage';
 import UserLayout from './layouts/User/UserLayout';
 
 function App() {
@@ -43,8 +46,8 @@ function App() {
                   <Route path='import' element={<Import />} />
                   <Route path='import-history' element={<ImportHistory />} />
                   <Route path='voucher' element={<Voucher />} />
-                  <Route path='voucher/them-moi' element={<VoucherDetail />} />
-                  <Route path='voucher/:voucherId' element={<VoucherDetail />} />
+                  <Route path='voucher/them-moi' element={<VoucherDetailPage />} />
+                  <Route path='voucher/:voucherId' element={<VoucherDetailPage />} />
                   <Route path={AllRouteType.comment} element={<ProductCommentAdmin />} />
                 </Route>
               </Route>
@@ -55,10 +58,10 @@ function App() {
                 <Route path='event' element={<PromoAppleWatch4 />} />
                 {/* <Route path='event2' element={<PromoAppleWatch4 />} /> */}
                 <Route path='cart' element={<Cart />} />
-                <Route path='thanh-toan/:itemId' element={<Payment/>} />
-                <Route path='thanh-toan-gio-hang' element={<Payment/>} />
+                <Route path='thanh-toan/:itemId' element={<PaymentPage />} />
+                <Route path='thanh-toan-gio-hang' element={<PaymentPage />} />
                 <Route path=':categoryName' element={<AllCategory />} />
-                <Route path=':categoryName/:itemId' element={<ProductDetail />} />
+                <Route path=':categoryName/:itemId' element={<ProductDetailPage />} />
                 <Route path='news' element={<NewsList />} />
                 <Route path='news/:newsSlug' element={<UserNewsDetail />} />
                 <Route path='search' element={<UserSearch />} />

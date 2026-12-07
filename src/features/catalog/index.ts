@@ -7,3 +7,4 @@ export { default as Banner } from "./admin/banner";
 export { default as Category } from "./admin/Category";
 export { default as Watch } from "./admin/Watch";
 export { default as WatchDetail } from "./admin/WatchDetail";
+export { catalogApi } from "./api";

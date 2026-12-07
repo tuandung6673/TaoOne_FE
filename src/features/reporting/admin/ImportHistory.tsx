@@ -5,7 +5,7 @@ import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
 import { DataTable } from "primereact/datatable";
 import { Toast } from "primereact/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
-import ApiService from "../../../services/api.service";
+import { reportingApi } from "../api";
 import "./Import.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -36,7 +36,7 @@ function ImportHistory() {
     const fetchHistory = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await ApiService.getImportHistory();
+            const res = await reportingApi.getImportHistory();
             setHistory(Array.isArray(res?.data) ? res.data : []);
         } catch (err) {
             setHistory([]);
@@ -51,7 +51,7 @@ function ImportHistory() {
 
     const handleDelete = useCallback(async (rowData: ImportHistoryItem) => {
         try {
-            await ApiService.deleteImportHistory(rowData.importBatchId);
+            await reportingApi.deleteImportHistory(rowData.importBatchId);
             toast.current?.show({
                 severity: "success",
                 summary: "Đã xóa",

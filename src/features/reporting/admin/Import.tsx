@@ -4,7 +4,7 @@ import { Dropdown } from "primereact/dropdown";
 import { FileUpload, FileUploadSelectEvent } from "primereact/fileupload";
 import { Toast } from "primereact/toast";
 import { useCallback, useRef, useState } from "react";
-import ApiService from "../../../services/api.service";
+import { reportingApi } from "../api";
 import "./Import.scss";
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
@@ -40,7 +40,7 @@ function Import() {
 
     const handleDownloadTemplate = useCallback(async () => {
         try {
-            const blob = await ApiService.downloadProductSample();
+            const blob = await reportingApi.downloadProductSample();
             const url = window.URL.createObjectURL(new Blob([blob]));
             const link = document.createElement("a");
             link.href = url;
@@ -72,7 +72,7 @@ function Import() {
 
         setUploading(true);
         try {
-            await ApiService.uploadSaleRecordFile(selectedFile, month, year);
+            await reportingApi.uploadSaleRecordFile(selectedFile, month, year);
             toast.current?.show({
                 severity: "success",
                 summary: "Import thành công",

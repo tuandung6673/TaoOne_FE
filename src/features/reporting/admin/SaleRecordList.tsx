@@ -6,8 +6,8 @@ import { InputText } from "primereact/inputtext";
 import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
-import { SaleRecord } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { SaleRecord } from "../types";
+import { reportingApi } from "../api";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import "./SaleRecordList.scss";
 
@@ -34,7 +34,7 @@ function SaleRecordList() {
                     offSet: first,
                     pageSize: rows
                 });
-                const res = await ApiService.getSaleRecordList(queryParams);
+                const res = await reportingApi.getSaleRecordList(queryParams);
                 const data = res?.data?.data ?? res?.data ?? res ?? [];
                 setRecordsTotal(res?.data?.recordsTotal ?? 0);
                 setList(Array.isArray(data) ? data : []);

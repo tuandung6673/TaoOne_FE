@@ -2,7 +2,7 @@ import { addLocale } from "primereact/api";
 import { Calendar } from "primereact/calendar";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import ApiService from "../../../services/api.service";
+import { reportingApi } from "../api";
 import "./Dashboard.scss";
 import TrendPieChart, { TrendItem } from "./TrendPieChart";
 import { formatCurrency, formatDateParam } from "../../../shared/utils/format";
@@ -92,7 +92,7 @@ function Dashboard() {
         const fetchTrend = async () => {
             setLoadingTrend(true);
             try {
-                const res = await ApiService.getTrendDashboard(queryParams);
+                const res = await reportingApi.getTrendDashboard(queryParams);
                 setTrend(res?.data ?? EMPTY_TREND);
             } catch (err) {
                 setTrend(EMPTY_TREND);
@@ -104,7 +104,7 @@ function Dashboard() {
         const fetchStats = async () => {
             setLoadingStats(true);
             try {
-                const res = await ApiService.getStats(queryParams);
+                const res = await reportingApi.getStats(queryParams);
                 setStats(res?.data ?? EMPTY_STATS);
             } catch (err) {
                 setStats(EMPTY_STATS);

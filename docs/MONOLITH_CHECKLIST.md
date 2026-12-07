@@ -13,7 +13,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | 4 | Các feature còn lại | ✅ Xong, chờ kiểm tra tay |
 | 5 | Gỡ phụ thuộc chéo | ✅ Xong, chờ kiểm tra tay |
 | 6 | Khoá ranh giới bằng ESLint | ✅ Xong |
-| 7 | Test | ✅ Xong |
+| 7 | Test | Đã gỡ theo yêu cầu |
 
 ## 6 nguyên tắc kiến trúc
 
@@ -167,13 +167,8 @@ Các trang ghép nằm ở `src/app/pages/`: `ProductDetailPage`, `PaymentPage`,
 
 ## Giai đoạn 7: Test
 
-- [x] Sửa cấu hình Jest cho thư viện ESM
-- [x] Thay test mẫu của CRA
-- [x] Test cho auth, giỏ hàng, voucher, 3 trang ghép, hàm tiện ích
-- [x] Toàn bộ test pass: 5 suite, 16 test
-- [x] Chạy được riêng từng feature (`npm test -- features/sales`)
-
-Chưa có test riêng: `account`, `catalog`, `marketing`, `news`, `reporting`, `reviews` (một phần được chạm tới qua test trang ghép). CI hiện chưa chạy lint và test.
+Đã làm rồi gỡ bỏ theo quyết định của chủ dự án: dự án không giữ file test, cấu hình Jest và `src/testing/`.
+Kiểm tra trước khi merge dựa vào `npm run lint`, `npm run build` và mục "Kiểm tra tay".
 
 ## Kiểm tra tay
 

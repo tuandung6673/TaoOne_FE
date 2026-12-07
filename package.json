@@ -58,17 +58,5 @@
   },
   "devDependencies": {
     "@types/he": "^1.2.3"
-  },
-  "jest": {
-    "transformIgnorePatterns": [
-      "node_modules/(?!(query-string|decode-uri-component|split-on-first|filter-obj|react-medium-image-zoom|echarts|zrender)/).+[.](js|jsx|mjs|cjs|ts|tsx)$"
-    ],
-    "moduleNameMapper": {
-      "^axios$": "axios/dist/node/axios.cjs",
-      "^swiper/(css|scss)(/.*)?$": "<rootDir>/src/testing/emptyModule.js",
-      "^swiper/(react|modules)$": "<rootDir>/src/testing/swiperMock.js",
-      "^uuid$": "<rootDir>/node_modules/uuid/dist/cjs/index.js",
-      "^firebase/(app|storage)$": "<rootDir>/src/testing/firebaseMock.js"
-    }
   }
 }

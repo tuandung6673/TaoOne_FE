@@ -56,8 +56,13 @@ Không import trực tiếp. Màn hình khai báo thứ nó cần qua props, và
 
 ```
 npm run lint
+CI=true npm test
 npm run build
 ```
+
+(Trên PowerShell: `$env:CI="true"; npm test`.)
+
+Test đặt cạnh code mà nó kiểm tra. Chạy riêng một feature: `npm test -- features/sales`. `src/testing/` chứa các bản giả cho thư viện mà Jest không nạp được.
 
 ---
 

@@ -8,7 +8,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 |---|---|---|
 | 0 | Chuẩn bị, đo mức nền | ✅ Xong |
 | 1 | Core | ✅ Xong, chờ kiểm tra tay |
-| 2 | Shared | ⬜ Chưa làm |
+| 2 | Shared | ✅ Xong, chờ kiểm tra tay |
 | 3 | Feature mẫu: `news` | ⬜ Chưa làm |
 | 4 | Các feature còn lại | ⬜ Chưa làm |
 | 5 | Gỡ phụ thuộc chéo | ⬜ Chưa làm |
@@ -84,10 +84,17 @@ Vấn đề có sẵn, chưa sửa: khi upload ảnh ở danh mục hoặc tin t
 
 ## Giai đoạn 2: Shared
 
-- [ ] Chuyển UI thuần vào `shared/ui`
-- [ ] Gom hàm format vào `shared/utils` (chỉ gộp hàm có hành vi giống nhau)
-- [ ] Xác nhận `shared` không import `features`, `core` hay API nghiệp vụ
-- [ ] Type check và build đạt mức nền
+- [x] `shared/ui`: `StarRating`
+- [x] `shared/styles`: toàn bộ style dùng chung
+- [x] `shared/utils`: `formatNumber`, `formatCurrency`, `formatDate`, `formatDateParam`, `isValidPhone`
+- [x] `shared` không import ra ngoài `shared`
+- [x] Đối chiếu 65 trường hợp giữa hàm mới và hàm cũ: không khác biệt
+- [x] Type check 0 lỗi; build đạt, vẫn 1 warning cũ; CSS không đổi
+- [ ] Kiểm tra tay: giá tiền, ngày, kiểm tra số điện thoại, sao đánh giá
+
+Cố ý chưa gộp, vì cách xử lý khác nhau: ngày kèm giờ (tư vấn, bình luận), định dạng `de-DE` ở chi tiết sản phẩm, các chỗ dùng `moment`.
+
+`Footer`, `SocialBubbles` chứa nội dung riêng của cửa hàng nên sẽ vào `app`, không vào `shared`. Ảnh trong `images/`, `icons/` sẽ chuyển cùng nơi sử dụng ở giai đoạn 4.
 
 ## Giai đoạn 3: Feature mẫu `news`
 

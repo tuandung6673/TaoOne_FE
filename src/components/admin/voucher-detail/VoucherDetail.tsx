@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Category, CategoryDetail, VoucherModel } from "../../../constants/interface";
 import ApiService from "../../../services/api.service";
+import { formatDateParam } from "../../../shared/utils/format";
 import "./VoucherDetail.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -31,13 +32,6 @@ addLocale("vi", {
     today: "Hôm nay",
     clear: "Xóa"
 });
-
-const formatDateParam = (date: Date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-};
 
 function VoucherDetail() {
     const navigate = useNavigate();

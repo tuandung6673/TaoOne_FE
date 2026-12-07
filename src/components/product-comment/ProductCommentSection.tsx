@@ -7,7 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { ProductCommentForm, ProductCommentSummary } from "../../constants/interface";
 import ApiService from "../../services/api.service";
 import "./ProductCommentSection.scss";
-import StarRating from "./StarRating";
+import StarRating from "../../shared/ui/StarRating";
+import { isValidPhone } from "../../shared/utils/phone";
 
 const INITIAL_VISIBLE_COUNT = 5;
 const LOAD_MORE_STEP = 5;
@@ -26,12 +27,6 @@ interface Props {
     summary: ProductCommentSummary;
     loading: boolean;
     onCommentPosted: () => void;
-}
-
-function isValidPhone(phone: string) {
-    const p = phone.replace(/\s|\.|-/g, "");
-    // VN-ish: allow 9-11 digits, optional +84 prefix
-    return /^(\+?84)?0?\d{8,10}$/.test(p);
 }
 
 function maskPhone(phone: string) {

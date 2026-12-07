@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { AllRouteType, ROLE } from "../../../constants/constants";
 import { VoucherListItem } from "../../../constants/interface";
 import ApiService from "../../../services/api.service";
+import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import "./Voucher.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -26,16 +27,10 @@ const STATUS_OPTIONS = [
     { label: "Ngừng hoạt động", value: 0 }
 ];
 
-const formatDate = (value: string) => {
-    if (!value) return "";
-    const d = new Date(value);
-    return isNaN(d.getTime()) ? value : d.toLocaleDateString("vi-VN");
-};
-
 const formatDiscountValue = (rowData: VoucherListItem) =>
     rowData.discount_type === "percent"
         ? `${rowData.discount_value}%`
-        : rowData.discount_value.toLocaleString("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
+        : formatCurrency(rowData.discount_value);
 
 const discountTypeTemplate = (rowData: VoucherListItem) => (
     <Tag

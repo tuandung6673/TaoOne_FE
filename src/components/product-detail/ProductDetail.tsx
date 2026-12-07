@@ -20,7 +20,7 @@ import saleLogo from "../../images/sale_tag_2.png";
 import ApiService from "../../services/api.service";
 import LeadForm from "../event/LeadForm";
 import ProductCommentSection from "../product-comment/ProductCommentSection";
-import StarRating from "../product-comment/StarRating";
+import StarRating from "../../shared/ui/StarRating";
 import ProductItem from "../product-item/ProductItem";
 import "./ProductDetail.scss";
 

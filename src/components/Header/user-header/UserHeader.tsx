@@ -10,6 +10,7 @@ import "./UserHeader.scss";
 import { OverlayPanel } from "primereact/overlaypanel";
 import { CartItem } from "../../../constants/interface";
 import { useAuth } from "../../../core/auth/useAuth";
+import { formatNumber } from "../../../shared/utils/format";
 
 function UserHeader() {
   const { clearCart } = useCart();
@@ -67,10 +68,6 @@ function UserHeader() {
     if (cartOverlayRef.current) {
       cartOverlayRef.current.hide();
     }
-  };
-
-  const formatNumber = (number: number) => {
-    return new Intl.NumberFormat("vi-VN").format(number);
   };
 
   const handleQuantityChange = (itemId: string, newQuantity: number, size?: string) => {

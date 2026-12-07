@@ -3,6 +3,7 @@ import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { useCallback, useEffect, useState } from "react";
 import { OrderProductItem, PaymentForm } from "../../constants/interface";
 import ApiService from "../../services/api.service";
+import { formatNumber } from "../../shared/utils/format";
 import "./PurchaseHistory.scss";
 
 const ORDER_STATUS_LABELS: Record<number, string> = {
@@ -23,8 +24,6 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 const PAGE_SIZE = 10;
-
-const formatNumber = (number: number) => new Intl.NumberFormat("vi-VN").format(number);
 
 function PurchaseHistory() {
     const [orders, setOrders] = useState<PaymentForm[]>([]);

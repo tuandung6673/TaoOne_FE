@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import ApiService from "../../../services/api.service";
 import "./Dashboard.scss";
 import TrendPieChart, { TrendItem } from "./TrendPieChart";
+import { formatCurrency, formatDateParam } from "../../../shared/utils/format";
 
 addLocale("vi", {
     monthNames: [
@@ -21,13 +22,6 @@ addLocale("vi", {
     today: "Hôm nay",
     clear: "Xóa"
 });
-
-const formatDateParam = (date: Date) => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, "0");
-    const d = String(date.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-};
 
 const firstDayOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 const lastDayOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
@@ -62,9 +56,6 @@ const EMPTY_STATS: StatsData = {
     newsCount: 0,
     adviseCount: 0
 };
-
-const formatCurrency = (value: number) =>
-    value.toLocaleString("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
 
 function Dashboard() {
     const [trend, setTrend] = useState<TrendDashboardData>(EMPTY_TREND);

@@ -8,19 +8,13 @@ import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { SaleRecord } from "../../../constants/interface";
 import ApiService from "../../../services/api.service";
+import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import "./SaleRecordList.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Đơn hàng Online" }];
 
-const formatCurrency = (value: number | null) =>
-    value == null ? "" : value.toLocaleString("vi-VN", { style: "currency", currency: "VND", maximumFractionDigits: 0 });
-
-const formatDate = (value: string | null) => {
-    if (!value) return "";
-    const d = new Date(value);
-    return isNaN(d.getTime()) ? value : d.toLocaleDateString("vi-VN");
-};
+const formatAmount = (value: number | null) => (value == null ? "" : formatCurrency(value));
 
 function SaleRecordList() {
     const [list, setList] = useState<SaleRecord[]>([]);
@@ -70,10 +64,10 @@ function SaleRecordList() {
         setRows(event.rows);
     }, []);
 
-    const sellPriceTemplate = useCallback((rowData: SaleRecord) => formatCurrency(rowData.sellPrice), []);
-    const importPriceTemplate = useCallback((rowData: SaleRecord) => formatCurrency(rowData.importPrice), []);
-    const costTemplate = useCallback((rowData: SaleRecord) => formatCurrency(rowData.cost), []);
-    const profitTemplate = useCallback((rowData: SaleRecord) => formatCurrency(rowData.profit), []);
+    const sellPriceTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.sellPrice), []);
+    const importPriceTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.importPrice), []);
+    const costTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.cost), []);
+    const profitTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.profit), []);
     const soldDateTemplate = useCallback((rowData: SaleRecord) => formatDate(rowData.soldDate), []);
     const deliveryDateTemplate = useCallback((rowData: SaleRecord) => formatDate(rowData.deliveryDate), []);
     const phoneTemplate = useCallback((rowData: SaleRecord) => (

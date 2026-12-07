@@ -1,5 +1,5 @@
 import { Outlet } from "react-router"
-import AdminHeader from "../../components/Header/admin-header/AdminHeader"
+import AdminHeader from "./AdminHeader"
 
 function AdminLayout() {
     return (

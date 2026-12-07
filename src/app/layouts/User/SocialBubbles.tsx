@@ -1,5 +1,5 @@
 import "./SocialBubbles.scss";
-import { SOCIAL_LINKS } from "../../core/config/storeInfo";
+import { SOCIAL_LINKS } from "../../../core/config/storeInfo";
 import { useLocation } from "react-router-dom";
 
 function MobileIcon() {

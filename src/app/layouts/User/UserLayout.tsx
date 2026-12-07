@@ -1,10 +1,10 @@
 import { Outlet } from "react-router-dom";
-import UserHeader from "../../components/Header/user-header/UserHeader";
-import Footer from "../../components/footer/Footer";
-import SocialBubbles from "../../components/social-bubbles/SocialBubbles";
-import { ThemeProvider } from "../../core/theme/ThemeContext";
+import UserHeader from "./UserHeader";
+import Footer from "./Footer";
+import SocialBubbles from "./SocialBubbles";
+import { ThemeProvider } from "../../../core/theme/ThemeContext";
 import "./UserLayout.scss";
-// import Footer from "../../components/footer/Footer";
+// import Footer from "./Footer";
 
 function UserLayout() {
     return (

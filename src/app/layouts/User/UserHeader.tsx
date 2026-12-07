@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AllRouteType } from "../../../core/routing/routes";
 import { useCart } from "../../../features/sales/state/CartContext";
 import { useTheme } from "../../../core/theme/ThemeContext";
-import headerLogo from "../../../images/Tao one den.png";
+import headerLogo from "../../assets/Tao one den.png";
 import "./UserHeader.scss";
 
 import { OverlayPanel } from "primereact/overlaypanel";

@@ -13,13 +13,15 @@ import { A11y, Navigation, Pagination, Scrollbar } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/scss/navigation";
 import { AllRouteType, CAM_KET, QUA_TANG } from "../../constants/constants";
-import { ItemDetail, ProductCommentSummary, SubImage } from "../../constants/interface";
+import { ProductCommentSummary } from "../../features/reviews/types";
+import { ItemDetail, SubImage } from "../../constants/interface";
 import { useCart } from "../../custom-hook/CartContext";
 import GiftIcon from "../../icons/giftbox.png";
 import saleLogo from "../../images/sale_tag_2.png";
+import { reviewsApi } from "../../features/reviews/api";
 import ApiService from "../../services/api.service";
 import LeadForm from "../event/LeadForm";
-import ProductCommentSection from "../product-comment/ProductCommentSection";
+import ProductCommentSection from "../../features/reviews/storefront/ProductCommentSection";
 import StarRating from "../../shared/ui/StarRating";
 import ProductItem from "../product-item/ProductItem";
 import "./ProductDetail.scss";
@@ -108,7 +110,7 @@ function ProductDetail() {
 
         setCommentLoading(true);
         try {
-            const res = await ApiService.getProductCommentsByProduct(itemId);
+            const res = await reviewsApi.getProductCommentsByProduct(itemId);
             setCommentSummary(res?.data ?? EMPTY_COMMENT_SUMMARY);
         } catch (err) {
             console.error(err);

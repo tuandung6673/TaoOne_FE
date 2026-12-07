@@ -11,8 +11,8 @@ import { Rating } from "primereact/rating";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ProductCommentItem } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { ProductCommentItem } from "../types";
+import { reviewsApi } from "../api";
 import "./ProductCommentAdmin.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -64,7 +64,7 @@ function ProductCommentAdmin() {
                 offSet: first,
                 pageSize: rows
             });
-            const res = await ApiService.getCommentList(queryParams);
+            const res = await reviewsApi.getCommentList(queryParams);
             setList(res?.data?.data ?? []);
             setRecordsTotal(res?.data?.recordsTotal ?? 0);
         } catch (err) {
@@ -102,7 +102,7 @@ function ProductCommentAdmin() {
     const handleToggleStatus = useCallback(async (rowData: ProductCommentItem) => {
         const nextStatus = rowData.status === 1 ? 0 : 1;
         try {
-            const response = await ApiService.updateCommentStatus({ id: rowData.id, status: nextStatus });
+            const response = await reviewsApi.updateCommentStatus({ id: rowData.id, status: nextStatus });
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -126,7 +126,7 @@ function ProductCommentAdmin() {
 
     const handleDelete = useCallback(async (rowData: ProductCommentItem) => {
         try {
-            const response = await ApiService.deleteComment(rowData.id);
+            const response = await reviewsApi.deleteComment(rowData.id);
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",

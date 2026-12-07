@@ -4,11 +4,11 @@ import { InputTextarea } from "primereact/inputtextarea";
 import { Rating } from "primereact/rating";
 import { Toast } from "primereact/toast";
 import { useEffect, useRef, useState } from "react";
-import { ProductCommentForm, ProductCommentSummary } from "../../constants/interface";
-import ApiService from "../../services/api.service";
+import { ProductCommentForm, ProductCommentSummary } from "../types";
+import { reviewsApi } from "../api";
 import "./ProductCommentSection.scss";
-import StarRating from "../../shared/ui/StarRating";
-import { isValidPhone } from "../../shared/utils/phone";
+import StarRating from "../../../shared/ui/StarRating";
+import { isValidPhone } from "../../../shared/utils/phone";
 
 const INITIAL_VISIBLE_COUNT = 5;
 const LOAD_MORE_STEP = 5;
@@ -90,7 +90,7 @@ function ProductCommentSection({ productId, summary, loading, onCommentPosted }:
                 content: form.content.trim(),
                 rating: form.rating,
             };
-            const res = await ApiService.postProductComment(payload);
+            const res = await reviewsApi.postProductComment(payload);
             if (res?.status !== "success") {
                 throw new Error(res?.message || "post comment failed");
             }

@@ -8,7 +8,7 @@ import Dashboard from './components/admin/dashboard/Dashboard';
 import Import from './components/admin/import/Import';
 import ImportHistory from './components/admin/import/ImportHistory';
 import Order from './components/admin/order/Order';
-import ProductCommentAdmin from './components/admin/product-comment/ProductCommentAdmin';
+import { ProductCommentAdmin } from './features/reviews';
 import SaleRecordList from './components/admin/sale-record/SaleRecordList';
 import VoucherDetail from './components/admin/voucher-detail/VoucherDetail';
 import Voucher from './components/admin/voucher/Voucher';

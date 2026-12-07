@@ -18,14 +18,11 @@ import { Sidebar } from "primereact/sidebar";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-    CategoryDetail,
-    Category as Ctg,
-    DropdownInterface,
-} from "../../../constants/interface";
+import { CategoryDetail, DropdownInterface } from "../types";
+import { Category as Ctg } from "../types";
 import { useSpinner } from "../../../core/spinner/SpinnerContext";
 import { uploadImage } from "../../../core/storage/uploadImage";
-import ApiService from "../../../services/api.service";
+import { catalogApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./Category.scss";
 
@@ -65,10 +62,10 @@ function Category() {
         try {
             const [categoryResponse, categoryDetailResponse] =
                 await Promise.all([
-                    ApiService.getCategoryList(
+                    catalogApi.getCategoryList(
                         queryString.stringify({ filter: "" })
                     ), // Giả sử đây là API lấy danh sách category
-                    ApiService.getCategoryDetailList(
+                    catalogApi.getCategoryDetailList(
                         queryString.stringify({
                             category_code: "",
                             screen: "admin",
@@ -153,7 +150,7 @@ function Category() {
 
     const acceptCtg = useCallback(async () => {
         try {
-            const deleteCtg = await ApiService.deleteCategory(selectedId || "");
+            const deleteCtg = await catalogApi.deleteCategory(selectedId || "");
             if (deleteCtg.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -182,7 +179,7 @@ function Category() {
 
     const acceptCtgDetail = useCallback(async () => {
         try {
-            const deleteCtg = await ApiService.deleteCategoryDetail(
+            const deleteCtg = await catalogApi.deleteCategoryDetail(
                 selectedDetailId || ""
             );
             toast.current?.show({
@@ -239,7 +236,7 @@ function Category() {
 
     const fetchCtgDetail = useCallback(async () => {
         try {
-            const detail = await ApiService.getCategoryDetail(selectedId || "");
+            const detail = await catalogApi.getCategoryDetail(selectedId || "");
             setDetailCtg(detail.data);
             setImageUrl(detail.data.img);
         } catch (error) {
@@ -249,7 +246,7 @@ function Category() {
 
     const fetchCtgDetailDetail = useCallback(async () => {
         try {
-            const detail = await ApiService.getCategoryDetailDetail(
+            const detail = await catalogApi.getCategoryDetailDetail(
                 selectedDetailId || ""
             );
             setDetailDetailCtg(() => ({
@@ -304,7 +301,7 @@ function Category() {
         }
         delete data.products;
         try {
-            const response = await ApiService.postCategory(data);
+            const response = await catalogApi.postCategory(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -332,7 +329,7 @@ function Category() {
         }
         delete data.product_count;
         try {
-            const response = await ApiService.postCategoryDetail(data);
+            const response = await catalogApi.postCategoryDetail(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

@@ -10,7 +10,9 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Category, CategoryDetail, VoucherModel } from "../../../constants/interface";
+import { Category, CategoryDetail } from "../../../features/catalog/types";
+import { VoucherModel } from "../../../constants/interface";
+import { catalogApi } from "../../../features/catalog/api";
 import ApiService from "../../../services/api.service";
 import { formatDateParam } from "../../../shared/utils/format";
 import "./VoucherDetail.scss";
@@ -50,7 +52,7 @@ function VoucherDetail() {
 
     const fetchCategoryOptions = useCallback(async () => {
         try {
-            const res = await ApiService.getCategoryList(queryString.stringify({ filter: "" }));
+            const res = await catalogApi.getCategoryList(queryString.stringify({ filter: "" }));
             const data: Category[] = res?.data?.data ?? [];
             setCategoryOptions(data);
             return data;
@@ -63,7 +65,7 @@ function VoucherDetail() {
     // CategoryDetail chỉ lọc được theo category_code — categoryId vẫn dùng làm key lưu trữ/submit.
     const fetchCategoryDetails = useCallback(async (categoryId: string, categoryCode: string) => {
         try {
-            const res = await ApiService.getCategoryDetailList(queryString.stringify({ category_code: categoryCode }));
+            const res = await catalogApi.getCategoryDetailList(queryString.stringify({ category_code: categoryCode }));
             setDetailsByCategory((prev) => ({ ...prev, [categoryId]: res?.data?.data ?? [] }));
         } catch (err) {
             setDetailsByCategory((prev) => ({ ...prev, [categoryId]: [] }));

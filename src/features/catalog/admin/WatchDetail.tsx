@@ -11,13 +11,8 @@ import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Editor as TinyMCEEditor } from "tinymce";
-import {
-    Category,
-    CategoryDetail,
-    DropdownInterface,
-    ItemDetail,
-} from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { Category, CategoryDetail, DropdownInterface, ItemDetail } from "../types";
+import { catalogApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./WatchDetail.scss";
 
@@ -104,7 +99,7 @@ function WatchDetail() {
     useEffect(() => {
         const fetchDetailProduct = async (id: string) => {
             try {
-                const productDetail = await ApiService.getProductDetail(id);
+                const productDetail = await catalogApi.getProductDetail(id);
                 setFormData(productDetail.data);
                 setImageUrl(productDetail.data.img);
 
@@ -120,7 +115,7 @@ function WatchDetail() {
 
         const fetchCategory = async () => {
             try {
-                const categoryList = await ApiService.getCategoryList("");
+                const categoryList = await catalogApi.getCategoryList("");
                 setCategoryList(categoryList.data.data.map((item: Category) => ({
                     label: item.name,
                     value: item.id || "",
@@ -146,7 +141,7 @@ function WatchDetail() {
                 const queryParams = queryString.stringify({
                     category_code: formData.category_code,
                 });
-                const categoryDetailList = await ApiService.getCategoryDetailList(
+                const categoryDetailList = await catalogApi.getCategoryDetailList(
                     queryParams
                 );
                 setCategoryDetailList(categoryDetailList.data.data);
@@ -277,7 +272,7 @@ function WatchDetail() {
         }
 
         try {
-            const response = await ApiService.postProduct(data);
+            const response = await catalogApi.postProduct(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

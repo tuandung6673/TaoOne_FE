@@ -13,8 +13,8 @@ import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AllRouteType } from "../../../core/routing/routes";
-import { DropdownInterface, ItemDetail } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { DropdownInterface, ItemDetail } from "../types";
+import { catalogApi } from "../api";
 import "./Watch.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -66,7 +66,7 @@ function Watch() {
     const fetchWatch = useCallback(async (params: typeof slideParams) => {
         try {
             const queryParams = queryString.stringify(params);
-            const response = await ApiService.getProductList(queryParams);
+            const response = await catalogApi.getProductList(queryParams);
             setRecordsTotal(response.data.recordsTotal);
             setWatchList(response.data.data);
         } catch (err) {
@@ -87,7 +87,7 @@ function Watch() {
                 const queryParams = queryString.stringify({
                     category_code: categoryName,
                 });
-                const ctgDetailList = await ApiService.getCategoryDetailList(
+                const ctgDetailList = await catalogApi.getCategoryDetailList(
                     queryParams
                 );
                 setListCtg(
@@ -190,7 +190,7 @@ function Watch() {
 
     const deleteProduct = useCallback(async () => {
         try {
-            const response = await ApiService.deleteProduct(selectedId || "");
+            const response = await catalogApi.deleteProduct(selectedId || "");
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

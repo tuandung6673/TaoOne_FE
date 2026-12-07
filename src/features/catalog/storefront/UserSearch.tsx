@@ -5,10 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useSearchParams } from "react-router-dom";
-import { SORTFILTER } from "../../constants/constants";
-import { BannerDetail, ItemDetail } from "../../constants/interface";
-import ApiService from "../../services/api.service";
-import ProductItem from "../product-item/ProductItem";
+import { SORTFILTER } from "../constants";
+import { BannerDetail, ItemDetail } from "../types";
+import { catalogApi } from "../api";
+import ProductItem from "./ProductItem";
 import "./UserSearch.scss";
 
 const SORT_OPTIONS = [
@@ -36,7 +36,7 @@ const UserSearch = () => {
         const fetchProduct = async () => {
             try {
                 const productQueryParams = queryString.stringify({ filter });
-                const productList = await ApiService.getProductSearch(
+                const productList = await catalogApi.getProductSearch(
                     productQueryParams
                 );
                 setProduct(productList.data);
@@ -52,7 +52,7 @@ const UserSearch = () => {
         const fetchSlides = async () => {
             try {
                 const slideQueryParams = queryString.stringify({ screen: "home" });
-                const slideList = await ApiService.getSlideList(slideQueryParams);
+                const slideList = await catalogApi.getSlideList(slideQueryParams);
                 setBanner(slideList.data.data);
             } catch (err) {
                 console.error(err);

@@ -12,19 +12,19 @@ import "swiper/css";
 import { A11y, Navigation, Pagination, Scrollbar } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/scss/navigation";
-import { CAM_KET, QUA_TANG } from "../../core/config/storeInfo";
-import { AllRouteType } from "../../core/routing/routes";
-import { ProductCommentSummary } from "../../features/reviews/types";
-import { ItemDetail, SubImage } from "../../constants/interface";
-import { useCart } from "../../custom-hook/CartContext";
-import GiftIcon from "../../icons/giftbox.png";
-import saleLogo from "../../images/sale_tag_2.png";
-import { reviewsApi } from "../../features/reviews/api";
-import ApiService from "../../services/api.service";
-import LeadForm from "../../features/marketing/storefront/LeadForm";
-import ProductCommentSection from "../../features/reviews/storefront/ProductCommentSection";
-import StarRating from "../../shared/ui/StarRating";
-import ProductItem from "../product-item/ProductItem";
+import { CAM_KET, QUA_TANG } from "../../../core/config/storeInfo";
+import { AllRouteType } from "../../../core/routing/routes";
+import { ProductCommentSummary } from "../../reviews/types";
+import { ItemDetail, SubImage } from "../types";
+import { useCart } from "../../../custom-hook/CartContext";
+import GiftIcon from "../assets/giftbox.png";
+import saleLogo from "../assets/sale_tag_2.png";
+import { reviewsApi } from "../../reviews/api";
+import { catalogApi } from "../api";
+import LeadForm from "../../marketing/storefront/LeadForm";
+import ProductCommentSection from "../../reviews/storefront/ProductCommentSection";
+import StarRating from "../../../shared/ui/StarRating";
+import ProductItem from "./ProductItem";
 import "./ProductDetail.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "/" };
@@ -135,7 +135,7 @@ function ProductDetail() {
 
         const fetchProductDetail = async () => {
             try {
-                const { data } = await ApiService.getProductDetail(itemId);
+                const { data } = await catalogApi.getProductDetail(itemId);
                 setDetailData(data);
                 setMainImage(data.img);
 
@@ -145,7 +145,7 @@ function ProductDetail() {
                 }
 
                 if (data.id) {
-                    const related = await ApiService.getRelatedProducts(data.id);
+                    const related = await catalogApi.getRelatedProducts(data.id);
                     setRelatedProducts(related.data);
                 }
             } catch (err) {

@@ -8,9 +8,9 @@ import "swiper/css";
 import { A11y, Navigation, Pagination, Scrollbar } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/scss/navigation";
-import { BannerDetail, HomeCategory } from "../../constants/interface";
-import ApiService from "../../services/api.service";
-import ProductItem from "../product-item/ProductItem";
+import { BannerDetail, HomeCategory } from "../types";
+import { catalogApi } from "../api";
+import ProductItem from "./ProductItem";
 import "./Home.scss";
 
 const SWIPER_BREAKPOINTS = {
@@ -31,7 +31,7 @@ function Home() {
         const fetchSlides = async () => {
             try {
                 const queryParams = queryString.stringify({ screen: "home" });
-                const { data } = await ApiService.getSlideList(queryParams);
+                const { data } = await catalogApi.getSlideList(queryParams);
                 setSlides(data.data);
             } catch (err) {
                 console.error(err);
@@ -40,7 +40,7 @@ function Home() {
 
         const fetchHome = async () => {
             try {
-                const { data } = await ApiService.getHome();
+                const { data } = await catalogApi.getHome();
                 console.log('data', data);
                 
                 setCategories(data.categories);

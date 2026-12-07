@@ -9,12 +9,14 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
 import { BANK_INFO, TIEN_COC } from "../../constants/constants";
 import { Address } from "../../features/account/types";
-import { CartItem, ItemDetail, PaymentForm } from "../../constants/interface";
+import { ItemDetail } from "../../features/catalog/types";
+import { CartItem, PaymentForm } from "../../constants/interface";
 import { useCart } from "../../custom-hook/CartContext";
 import { useAuth } from "../../core/auth/useAuth";
 import { useVoucher } from "../../custom-hook/VoucherContext";
 import QrLogo from "../../images/qr-code.jpg";
 import { accountApi } from "../../features/account/api";
+import { catalogApi } from "../../features/catalog/api";
 import ApiService from "../../services/api.service";
 import TelebotService from "../../core/notification/telebot.service";
 import VietnamUnitService from "../../core/location/vietnam_unit.service";
@@ -301,7 +303,7 @@ function Payment() {
 
     const fetchDetailProduct = async (id: string) => {
         try {
-            const prdDetail = await ApiService.getProductDetail(id);
+            const prdDetail = await catalogApi.getProductDetail(id);
             if (!prdDetail.data) {
                 toast.current?.show({
                     severity: "error",

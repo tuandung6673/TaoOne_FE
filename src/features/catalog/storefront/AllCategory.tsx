@@ -5,15 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useParams, useSearchParams } from "react-router-dom";
-import { AllRouteType } from "../../core/routing/routes";
-import { SORTFILTER } from "../../constants/constants";
-import {
-    BannerDetail,
-    CategoryDetail,
-    ItemDetail,
-} from "../../constants/interface";
-import ApiService from "../../services/api.service";
-import ProductItem from "../product-item/ProductItem";
+import { AllRouteType } from "../../../core/routing/routes";
+import { SORTFILTER } from "../constants";
+import { BannerDetail, CategoryDetail, ItemDetail } from "../types";
+import { catalogApi } from "../api";
+import ProductItem from "./ProductItem";
 import "./AllCategory.scss";
 
 const CATEGORY_TITLES: Record<string, string> = {
@@ -64,7 +60,7 @@ function AllCategory() {
                 const slideQueryParams = queryString.stringify({
                     screen: categoryName,
                 });
-                const slideList = await ApiService.getSlideList(slideQueryParams);
+                const slideList = await catalogApi.getSlideList(slideQueryParams);
                 setBanner(slideList.data.data);
             } catch (err) {
                 console.error(err);
@@ -77,7 +73,7 @@ function AllCategory() {
                     category_code: categoryName,
                     screen: "",
                 });
-                const productList = await ApiService.getCategoryDetailList(
+                const productList = await catalogApi.getCategoryDetailList(
                     detailQueryParams
                 );
                 setCategoryDetail(productList.data.data);
@@ -110,7 +106,7 @@ function AllCategory() {
                     status: 1,
                 };
                 const productQueryParams = queryString.stringify(productParams);
-                const productList = await ApiService.getProductList(
+                const productList = await catalogApi.getProductList(
                     productQueryParams
                 );
                 setProduct(productList.data.data);

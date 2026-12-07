@@ -1,8 +1,8 @@
 // import { Button } from "primereact/button";
 import { useNavigate } from "react-router";
 import { useRef } from "react";
-import { ItemDetail } from "../../constants/interface";
-import { useCart } from "../../custom-hook/CartContext";
+import { ItemDetail } from "../types";
+import { useCart } from "../../../custom-hook/CartContext";
 import "./ProductItem.scss";
 
 interface Props {

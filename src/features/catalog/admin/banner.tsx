@@ -12,11 +12,8 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ROLE } from "../../../core/routing/routes";
-import {
-    BannerDetail,
-    DropdownInterface,
-} from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { BannerDetail, DropdownInterface } from "../types";
+import { catalogApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./banner.scss";
 
@@ -48,7 +45,7 @@ function Banner() {
     const fetchSlide = useCallback(async (params: typeof slideParams) => {
         try {
             const queryParams = queryString.stringify(params);
-            const response = await ApiService.getSlideList(queryParams);
+            const response = await catalogApi.getSlideList(queryParams);
             setSlideList(response.data.data);
         } catch (err) {
             console.error(err);
@@ -58,7 +55,7 @@ function Banner() {
     useEffect(() => {
         const fetchCategoryDetail = async () => {
             try {
-                const ctgDetailList = await ApiService.getCategoryList(
+                const ctgDetailList = await catalogApi.getCategoryList(
                     queryString.stringify({
                         filter: "",
                     })
@@ -120,7 +117,7 @@ function Banner() {
 
     const deleteSlide = useCallback(async () => {
         try {
-            const deleteResult = await ApiService.deleteSlide(selectedId || "");
+            const deleteResult = await catalogApi.deleteSlide(selectedId || "");
             if (deleteResult.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -161,7 +158,7 @@ function Banner() {
 
     const fetchDetailBanner = useCallback(async () => {
         try {
-            const detailBanner = await ApiService.getSlideDetail(
+            const detailBanner = await catalogApi.getSlideDetail(
                 selectedId || ""
             );
             setBannerDetail(detailBanner.data);
@@ -200,7 +197,7 @@ function Banner() {
             delete data.id;
         }
         try {
-            const response = await ApiService.postSlide(data);
+            const response = await catalogApi.postSlide(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

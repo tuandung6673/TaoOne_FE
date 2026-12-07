@@ -10,7 +10,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | 1 | Core | ✅ Xong, chờ kiểm tra tay |
 | 2 | Shared | ✅ Xong, chờ kiểm tra tay |
 | 3 | Feature mẫu: `news` | ✅ Xong, chờ duyệt |
-| 4 | Các feature còn lại | ⬜ Chưa làm |
+| 4 | Các feature còn lại | ✅ Xong, chờ kiểm tra tay |
 | 5 | Gỡ phụ thuộc chéo | ⬜ Chưa làm |
 | 6 | Khoá ranh giới bằng ESLint | ⬜ Chưa làm |
 | 7 | Test | ⬜ Chưa làm |
@@ -122,22 +122,33 @@ Chỉ tạo file hoặc thư mục khi feature thực sự có nội dung cho n�
 
 ## Giai đoạn 4: Các feature còn lại
 
-Mỗi feature gồm: màn hình, API, type, constant riêng.
+- [x] `reviews`
+- [x] `marketing`
+- [x] `account`
+- [x] `reporting`
+- [x] `catalog`
+- [x] `sales`
+- [x] Chuyển router, providers, layouts, header vào `app`
+- [x] Xoá `components/`, `services/`, `constants/`, `custom-hook/`, `layouts/` cũ
+- [x] Route dùng chung vào `core/routing`, thông tin cửa hàng vào `core/config`
+- [x] 55/55 hàm API giữ nguyên nội dung so với trước tái cấu trúc
+- [x] Không có vòng lặp import, không có phụ thuộc ngược tầng
+- [x] Type check 0 lỗi; build đạt, vẫn 1 warning cũ
+- [x] CSS: 0 khác biệt về giá trị thắng của cùng selector
+- [x] 29 route render trên trình duyệt chạy ngầm (chặn mạng ngoài), không lỗi JavaScript
+- [ ] Kiểm tra tay toàn bộ mục "Kiểm tra tay" với backend thật
 
-- [ ] `reviews`
-- [ ] `marketing`
-- [ ] `account`
-- [ ] `reporting`
-- [ ] `catalog`
-- [ ] `sales`
-- [ ] Chuyển router, providers, layouts, header vào `app`
-- [ ] Xoá `components/`, `services/`, `constants/`, `custom-hook/` cũ
-- [ ] Type check và build đạt mức nền
+Ghi chú:
+- `PurchaseHistory` thuộc `sales` vì là dữ liệu đơn hàng; `app` vẫn đặt nó trong trang tài khoản.
+- `EventLandingAppleWatch` không route nào dùng, được giữ trong `marketing` chờ quyết định xoá.
+- `src/images/` còn 3 ảnh và `src/logo.svg` không nơi nào dùng, chờ quyết định xoá.
+- 12 import chéo giữa feature đang trỏ thẳng vào file, sẽ gỡ ở giai đoạn 5.
 
 ## Giai đoạn 5: Gỡ phụ thuộc chéo
 
 - [ ] Chi tiết sản phẩm nhận đánh giá, LeadForm, thêm giỏ hàng từ `app`
 - [ ] Thanh toán nhận địa chỉ và thông tin sản phẩm từ `app`
+- [ ] Trang sửa voucher nhận danh mục sản phẩm từ `app`
 - [ ] Bỏ phần gắn `useCart` không dùng trong `ProductItem`
 - [ ] Không còn import trực tiếp giữa các feature
 - [ ] Type check và build đạt mức nền

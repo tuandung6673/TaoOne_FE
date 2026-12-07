@@ -1,4 +1,4 @@
-import { useAuth } from "../../custom-hook/useAuth";
+import { useAuth } from "../../core/auth/useAuth";
 
 function AccountOverview() {
     const { username } = useAuth();

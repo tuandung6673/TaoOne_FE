@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { Address, AdviseForm, ChangePasswordForm, CheckApplyVoucherRequest, Login, PaymentForm, ProductCommentForm, Register } from "../constants/interface";
-import axiosInstance from "./api.interceptor";
+import axiosInstance from "../core/http/api.interceptor";
 
 const ApiService = {
     // Home

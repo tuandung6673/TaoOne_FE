@@ -7,7 +7,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | Giai đoạn | Nội dung | Trạng thái |
 |---|---|---|
 | 0 | Chuẩn bị, đo mức nền | ✅ Xong |
-| 1 | Core | ⬜ Chưa làm |
+| 1 | Core | ✅ Xong, chờ kiểm tra tay |
 | 2 | Shared | ⬜ Chưa làm |
 | 3 | Feature mẫu: `news` | ⬜ Chưa làm |
 | 4 | Các feature còn lại | ⬜ Chưa làm |
@@ -29,7 +29,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 ```
 src/
   app/        # router, providers, layouts, header, trang ghép nhiều feature
-  core/       # auth, http, storage, notification, location, theme, spinner, config
+  core/       # auth, http, storage, notification, location, theme, spinner
   shared/     # ui thuần, utils format
   features/
     catalog/    # sản phẩm, danh mục, tìm kiếm, banner (cả phần admin)
@@ -69,14 +69,18 @@ Ghi chú: `tsconfig.json` được giữ nguyên theo quyết định của ch�
 
 ## Giai đoạn 1: Core
 
-- [ ] `core/auth`: `useAuth`, kiểm tra JWT, route guard; mọi chỗ xoá token dùng chung `clearAuth`
-- [ ] `core/http`: axios instance và interceptor
-- [ ] `core/storage`: Firebase config và upload
-- [ ] `core/notification`: Telegram
-- [ ] `core/location`: API địa giới Việt Nam
-- [ ] `core/theme`, `core/spinner`
-- [ ] `core/config`: biến môi trường, bỏ 2 file `environments/` rỗng
-- [ ] Type check và build đạt mức nền
+- [x] `core/auth`: `useAuth`, kiểm tra JWT, route guard, `USER_ROLE`; mọi chỗ xoá token dùng chung hàm trong `useAuth`
+- [x] `core/http`: axios instance và interceptor
+- [x] `core/storage`: Firebase config, `uploadImage`, `ImagePickerDialog`
+- [x] `core/notification`: Telegram
+- [x] `core/location`: API địa giới Việt Nam
+- [x] `core/theme`, `core/spinner`
+- [x] Bỏ 2 file `environments/` rỗng. Không tạo `core/config` vì chưa có gì để đặt vào (nguyên tắc 6)
+- [x] Type check 0 lỗi; build đạt, vẫn 1 warning cũ; CSS không đổi; JS giảm 160 B
+- [x] `core` không import ngược ra ngoài `core`
+- [ ] Kiểm tra tay: đăng nhập, đăng xuất, chặn quyền admin, upload ảnh, form tư vấn, chọn địa chỉ, sáng/tối
+
+Vấn đề có sẵn, chưa sửa: khi upload ảnh ở danh mục hoặc tin tức bị lỗi, spinner không tắt.
 
 ## Giai đoạn 2: Shared
 

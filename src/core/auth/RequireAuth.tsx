@@ -1,15 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { isJwtExpired } from '../../utils/auth';
+import { isJwtExpired } from './jwt';
+import { clearAuthStorage } from './useAuth';
 
 interface RequireAuthProps {
     redirectPath?: string;
 }
-
-const clearAuthStorage = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('username');
-    localStorage.removeItem('role');
-};
 
 const RequireAuth: React.FC<RequireAuthProps> = ({
     redirectPath = '/login'

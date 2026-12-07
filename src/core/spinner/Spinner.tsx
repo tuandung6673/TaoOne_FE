@@ -1,6 +1,6 @@
 import React from 'react';
 import './Spinner.scss'; // Đường dẫn tới file CSS cho Spinner
-import { useSpinner } from '../../custom-hook/SpinnerContext';
+import { useSpinner } from './SpinnerContext';
 
 const Spinner = () => {
   const { loading } = useSpinner();

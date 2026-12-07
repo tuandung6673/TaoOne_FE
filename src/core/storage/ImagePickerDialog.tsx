@@ -2,8 +2,8 @@ import { getDownloadURL, getMetadata, listAll, ref, uploadBytesResumable } from 
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSpinner } from '../../custom-hook/SpinnerContext';
-import { storage } from '../../firebase/firebaseConfig';
+import { useSpinner } from '../spinner/SpinnerContext';
+import { storage } from './firebaseConfig';
 import './ImagePickerDialog.scss';
 
 interface ImagePickerDialogProps {

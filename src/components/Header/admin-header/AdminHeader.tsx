@@ -1,4 +1,5 @@
 import './AdminHeader.scss';
+import { clearAuth } from '../../../core/auth/useAuth';
 
 import { Menubar } from 'primereact/menubar';
 import { AllRouteType, ROLE } from '../../../constants/constants';
@@ -119,9 +120,7 @@ function AdminHeader() {
     ];
 
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('username');
-        localStorage.removeItem('role');
+        clearAuth();
         navigate('/login');
     }
 

@@ -1,5 +1,4 @@
 /* eslint-disable eqeqeq */
-import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
@@ -24,10 +23,10 @@ import {
     Category as Ctg,
     DropdownInterface,
 } from "../../../constants/interface";
-import { useSpinner } from "../../../custom-hook/SpinnerContext";
-import { storage } from "../../../firebase/firebaseConfig";
+import { useSpinner } from "../../../core/spinner/SpinnerContext";
+import { uploadImage } from "../../../core/storage/uploadImage";
 import ApiService from "../../../services/api.service";
-import ImagePickerDialog from "../../PickerDialog/ImagePickerDialog";
+import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./Category.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -230,36 +229,12 @@ function Category() {
         });
     }, [acceptCtgDetail]);
 
-    const uploadAvatar = useCallback((): Promise<void> => {
+    const uploadAvatar = useCallback(async (): Promise<void> => {
         showSpinner();
-        return new Promise((resolve, reject) => {
-            if (image) {
-                const storageRef = ref(storage, `images/${image.name}`);
-                const uploadTask = uploadBytesResumable(storageRef, image);
-
-                uploadTask.on(
-                    "state_changed",
-                    (snapshot) => {
-                        // Tiến trình tải lên
-                    },
-                    (error) => {
-                        console.error("Upload failed", error);
-                        reject(error);
-                    },
-                    () => {
-                        getDownloadURL(uploadTask.snapshot.ref).then(
-                            (downloadURL1) => {
-                                setImageUrl(downloadURL1);
-                                hideSpinner();
-                                resolve();
-                            }
-                        );
-                    }
-                );
-            } else {
-                resolve();
-            }
-        });
+        if (image) {
+            setImageUrl(await uploadImage(image));
+            hideSpinner();
+        }
     }, [image, showSpinner, hideSpinner]);
 
     const fetchCtgDetail = useCallback(async () => {

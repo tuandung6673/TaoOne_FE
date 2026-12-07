@@ -8,7 +8,7 @@ import { Toast } from "primereact/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Address } from "../../constants/interface";
 import ApiService from "../../services/api.service";
-import VietnamUnitService from "../../services/vietnam_unit.service";
+import VietnamUnitService from "../../core/location/vietnam_unit.service";
 import "./AddressBook.scss";
 
 interface LocationOption {

@@ -43,11 +43,6 @@ export const ROLE = {
     admin: '/admin'
 }
 
-export const USER_ROLE = {
-    admin: 'admin',
-    customer: 'customer'
-}
-
 export const ACCOUNT_ROUTE = {
     root: '/account',
     changePassword: 'doi-mat-khau',

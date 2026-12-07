@@ -1,9 +1,9 @@
 import { Toast } from 'primereact/toast';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ROLE, USER_ROLE } from '../../constants/constants';
-import { AuthResponseData } from '../../constants/interface';
-import { setAuth } from '../../custom-hook/useAuth';
+import { ROLE } from '../../constants/constants';
+import { AuthResponseData, USER_ROLE } from '../../core/auth/types';
+import { clearAuthStorage, setAuth } from '../../core/auth/useAuth';
 import bg from '../../images/trees.png';
 import ApiService from '../../services/api.service';
 import './Login.scss';
@@ -40,8 +40,7 @@ const LoginForm = () => {
             redirectByRole(navigate, role || '');
         } else {
             // Clear any stale data
-            localStorage.removeItem('username');
-            localStorage.removeItem('role');
+            clearAuthStorage();
         }
     }, [navigate]);
 

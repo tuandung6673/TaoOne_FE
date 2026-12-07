@@ -17,7 +17,7 @@ import {
     DropdownInterface,
 } from "../../../constants/interface";
 import ApiService from "../../../services/api.service";
-import ImagePickerDialog from "../../PickerDialog/ImagePickerDialog";
+import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./banner.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };

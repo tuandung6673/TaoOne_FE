@@ -2,7 +2,7 @@ import { Outlet } from "react-router-dom";
 import UserHeader from "../../components/Header/user-header/UserHeader";
 import Footer from "../../components/footer/Footer";
 import SocialBubbles from "../../components/social-bubbles/SocialBubbles";
-import { ThemeProvider } from "../../custom-hook/ThemeContext";
+import { ThemeProvider } from "../../core/theme/ThemeContext";
 import "./UserLayout.scss";
 // import Footer from "../../components/footer/Footer";
 

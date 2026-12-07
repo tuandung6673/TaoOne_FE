@@ -3,7 +3,7 @@ import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
-import TelebotService from "../../services/telebot.service";
+import TelebotService from "../../core/notification/telebot.service";
 import ApiService from "../../services/api.service";
 import "./LeadForm.scss";
 import { AdviseForm } from "../../constants/interface";

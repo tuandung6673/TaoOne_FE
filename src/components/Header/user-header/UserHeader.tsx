@@ -3,13 +3,13 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AllRouteType } from "../../../constants/constants";
 import { useCart } from "../../../custom-hook/CartContext";
-import { useTheme } from "../../../custom-hook/ThemeContext";
+import { useTheme } from "../../../core/theme/ThemeContext";
 import headerLogo from "../../../images/Tao one den.png";
 import "./UserHeader.scss";
 
 import { OverlayPanel } from "primereact/overlaypanel";
 import { CartItem } from "../../../constants/interface";
-import { useAuth } from "../../../custom-hook/useAuth";
+import { useAuth } from "../../../core/auth/useAuth";
 
 function UserHeader() {
   const { clearCart } = useCart();

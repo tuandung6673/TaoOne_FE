@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearAuthStorage } from '../auth/useAuth';
 
 // Create an instance of axios
 const axiosInstance = axios.create({
@@ -39,9 +40,7 @@ axiosInstance.interceptors.response.use(
       const requestUrl: string = error.config?.url || '';
       const isAuthRequest = requestUrl.includes('/Login/PostLogin') || requestUrl.includes('/Login/PostRegister');
       if (!isAuthRequest) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("username");
-        localStorage.removeItem("role");
+        clearAuthStorage();
         window.location.href = '/login';
       }
     }

@@ -10,12 +10,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { BANK_INFO, TIEN_COC } from "../../constants/constants";
 import { Address, CartItem, ItemDetail, PaymentForm } from "../../constants/interface";
 import { useCart } from "../../custom-hook/CartContext";
-import { useAuth } from "../../custom-hook/useAuth";
+import { useAuth } from "../../core/auth/useAuth";
 import { useVoucher } from "../../custom-hook/VoucherContext";
 import QrLogo from "../../images/qr-code.jpg";
 import ApiService from "../../services/api.service";
-import TelebotService from "../../services/telebot.service";
-import VietnamUnitService from "../../services/vietnam_unit.service";
+import TelebotService from "../../core/notification/telebot.service";
+import VietnamUnitService from "../../core/location/vietnam_unit.service";
 import ThankYou from "../thank-you/ThankYou";
 import "./payment.scss";
 

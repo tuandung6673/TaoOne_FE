@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ACCOUNT_ROUTE, USER_ROLE } from "../../constants/constants";
-import { useAuth } from "../../custom-hook/useAuth";
+import { ACCOUNT_ROUTE } from "../../constants/constants";
+import { USER_ROLE } from "../../core/auth/types";
+import { useAuth } from "../../core/auth/useAuth";
 import "./AccountLayout.scss";
 
 const MENU_ITEMS = [

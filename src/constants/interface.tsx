@@ -121,12 +121,6 @@ export class Register {
     password: string = "";
 }
 
-export interface AuthResponseData {
-    username: string;
-    role: string;
-    token: string;
-}
-
 export class ChangePasswordForm {
     old_password: string = "";
     new_password: string = "";

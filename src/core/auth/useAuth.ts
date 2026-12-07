@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { AuthResponseData } from "../constants/interface";
+import { AuthResponseData } from "./types";
 
 const AUTH_EVENT = "authchange";
 
@@ -22,10 +22,15 @@ export const setAuth = (data: AuthResponseData) => {
     window.dispatchEvent(new Event(AUTH_EVENT));
 };
 
-export const clearAuth = () => {
+// Chỉ xoá dữ liệu, không phát sự kiện: dùng được ngay trong lúc render.
+export const clearAuthStorage = () => {
     localStorage.removeItem("username");
     localStorage.removeItem("role");
     localStorage.removeItem("token");
+};
+
+export const clearAuth = () => {
+    clearAuthStorage();
     window.dispatchEvent(new Event(AUTH_EVENT));
 };
 

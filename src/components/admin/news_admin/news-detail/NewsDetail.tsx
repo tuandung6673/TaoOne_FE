@@ -1,5 +1,4 @@
 import { Editor } from "@tinymce/tinymce-react";
-import { getDownloadURL, ref, uploadBytesResumable } from "firebase/storage";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
@@ -10,10 +9,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { Editor as TinyMCEEditor } from "tinymce";
 import { NewsDetail } from "../../../../constants/interface";
-import { useSpinner } from "../../../../custom-hook/SpinnerContext";
-import { storage } from "../../../../firebase/firebaseConfig";
+import { useSpinner } from "../../../../core/spinner/SpinnerContext";
+import { uploadImage } from "../../../../core/storage/uploadImage";
 import ApiService from "../../../../services/api.service";
-import ImagePickerDialog from "../../../PickerDialog/ImagePickerDialog";
+import ImagePickerDialog from "../../../../core/storage/ImagePickerDialog";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
@@ -101,36 +100,12 @@ const NewsAdminDetail = () => {
         }));
     }, []);
 
-    const uploadAvatar = useCallback((): Promise<void> => {
+    const uploadAvatar = useCallback(async (): Promise<void> => {
         showSpinner();
-        return new Promise((resolve, reject) => {
-            if (image) {
-                const storageRef = ref(storage, `images/${image.name}`);
-                const uploadTask = uploadBytesResumable(storageRef, image);
-
-                uploadTask.on(
-                    "state_changed",
-                    (snapshot) => {
-                        // Tiến trình tải lên
-                    },
-                    (error) => {
-                        console.error("Upload failed", error);
-                        reject(error);
-                    },
-                    () => {
-                        getDownloadURL(uploadTask.snapshot.ref).then(
-                            (downloadURL1) => {
-                                setImageUrl(downloadURL1);
-                                hideSpinner();
-                                resolve();
-                            }
-                        );
-                    }
-                );
-            } else {
-                resolve();
-            }
-        });
+        if (image) {
+            setImageUrl(await uploadImage(image));
+            hideSpinner();
+        }
     }, [image, showSpinner, hideSpinner]);
 
     const handleSubmit = useCallback(async () => {

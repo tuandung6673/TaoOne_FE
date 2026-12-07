@@ -1,3 +1,66 @@
+# TaoOne Frontend
+
+## Kiến trúc: Modular Monolith
+
+Một ứng dụng React duy nhất, chia thành các module có ranh giới rõ ràng.
+
+```
+src/
+  app/        Router, providers, layouts, header; pages/ là nơi ghép nhiều feature
+  features/   Mỗi thư mục là một nghiệp vụ
+    account/    Đăng nhập, đăng ký, sổ địa chỉ, đổi mật khẩu
+    catalog/    Sản phẩm, danh mục, tìm kiếm, banner
+    marketing/  Trang sự kiện, form tư vấn
+    news/       Tin tức
+    reporting/  Dashboard, import, doanh số
+    reviews/    Bình luận và đánh giá
+    sales/      Giỏ hàng, voucher, thanh toán, đơn hàng
+  core/       Năng lực cấp ứng dụng: auth, http, routing, config, storage, theme...
+  shared/     UI thuần, hàm tiện ích, style
+```
+
+Chiều phụ thuộc: `app` → `features` → `core` → `shared`.
+
+### Nguyên tắc
+
+1. Feature không phụ thuộc trực tiếp vào feature khác.
+2. `shared` không chứa business logic của feature.
+3. `core` chứa các capability dùng chung ở cấp ứng dụng.
+4. UI component không phụ thuộc API nghiệp vụ.
+5. Mỗi feature phát triển và kiểm thử tương đối độc lập.
+6. Không tạo abstraction chỉ vì nghĩ rằng có thể cần trong tương lai.
+
+Chiều phụ thuộc và ranh giới giữa các feature được ESLint kiểm tra (xem `.eslintrc.js`). Vi phạm sẽ làm `npm run lint` và `npm run build` thất bại.
+
+### Bên trong một feature
+
+```
+features/<tên>/
+  index.ts      Cổng công khai: app chỉ import từ đây
+  api.ts        Lời gọi API của feature
+  types.ts      Type của feature
+  constants.ts  Hằng số riêng
+  storefront/   Màn hình khách hàng
+  admin/        Màn hình quản trị
+  state/        State dùng chung trong feature (ví dụ giỏ hàng)
+  assets/       Ảnh riêng
+```
+
+Chỉ tạo file hoặc thư mục khi thực sự có nội dung cho nó.
+
+### Khi một màn hình cần thứ của feature khác
+
+Không import trực tiếp. Màn hình khai báo thứ nó cần qua props, và một trang trong `src/app/pages/` truyền vào. Ví dụ: `src/app/pages/PaymentPage.tsx` đưa API sản phẩm và sổ địa chỉ cho màn hình thanh toán.
+
+### Kiểm tra trước khi commit
+
+```
+npm run lint
+npm run build
+```
+
+---
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).

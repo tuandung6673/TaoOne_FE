@@ -12,7 +12,7 @@ Nhánh: `monolith` (tách từ `develop` tại commit `a3d023f`)
 | 3 | Feature mẫu: `news` | ✅ Xong, chờ duyệt |
 | 4 | Các feature còn lại | ✅ Xong, chờ kiểm tra tay |
 | 5 | Gỡ phụ thuộc chéo | ✅ Xong, chờ kiểm tra tay |
-| 6 | Khoá ranh giới bằng ESLint | ⬜ Chưa làm |
+| 6 | Khoá ranh giới bằng ESLint | ✅ Xong |
 | 7 | Test | ⬜ Chưa làm |
 
 ## 6 nguyên tắc kiến trúc
@@ -158,9 +158,12 @@ Các trang ghép nằm ở `src/app/pages/`: `ProductDetailPage`, `PaymentPage`,
 
 ## Giai đoạn 6: Khoá ranh giới
 
-- [ ] Thêm luật `import/no-restricted-paths`
-- [ ] Thử một import sai để chắc chắn luật báo lỗi
-- [ ] Cập nhật README về cấu trúc và quy tắc
+- [x] Thêm luật `import/no-restricted-paths` và `no-restricted-imports` trong `.eslintrc.js`
+- [x] `app` chỉ được import feature qua `index.ts`
+- [x] `shared` không được dùng `axios`, `firebase`
+- [x] Thử 7 import sai: luật báo đủ 7; build thất bại khi có vi phạm
+- [x] Thêm lệnh `npm run lint`; code hiện tại đạt, 0 warning
+- [x] Cập nhật README về cấu trúc và quy tắc
 
 ## Giai đoạn 7: Test
 

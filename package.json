@@ -40,17 +40,9 @@
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "lint": "eslint \"src/**/*.{ts,tsx}\" --max-warnings=0",
     "eject": "react-scripts eject",
     "generate-sitemap": "node scripts/generateSitemap.js"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ],
-    "rules": {
-      "eqeqeq": "off"
-    }
   },
   "browserslist": {
     "production": [

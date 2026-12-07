@@ -1,6 +1,6 @@
 import { useEffect } from "react";
-import { CAM_KET, QUA_TANG, SOCIAL_LINKS } from "../../constants/constants";
-import LeadForm from "../event/LeadForm";
+import { CAM_KET, QUA_TANG, SOCIAL_LINKS } from "../../../core/config/storeInfo";
+import LeadForm from "./LeadForm";
 import "./PromoAppleWatch4.scss";
 
 const PAIN_POINTS = [

@@ -2,7 +2,7 @@ import { Button } from "primereact/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./EventLandingAppleWatch.scss";
 import LeadForm from "./LeadForm";
-import { CAM_KET, QUA_TANG } from "../../constants/constants";
+import { CAM_KET, QUA_TANG } from "../../../core/config/storeInfo";
 
 type SectionId = "tong-quan" | "loi-ich" | "uu-dai" | "faq" | "dang-ky";
 

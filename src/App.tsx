@@ -1,7 +1,7 @@
 import 'primeflex/primeflex.css';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import './App.scss';
-import Advise from './components/admin/advise/advise';
+import { Advise, PromoAppleWatch4 } from './features/marketing';
 import Banner from './components/admin/banner/banner';
 import Category from './components/admin/category/Category';
 import Dashboard from './components/admin/dashboard/Dashboard';
@@ -21,7 +21,6 @@ import ChangePassword from './components/account/ChangePassword';
 import PurchaseHistory from './components/account/PurchaseHistory';
 import AllCategory from './components/all-category/AllCategory';
 import Cart from './components/cart/Cart';
-import PromoAppleWatch4 from './components/event2/PromoAppleWatch4';
 import Home from './components/home/Home';
 import LoginForm from './components/login/Login';
 import { NewsAdmin, NewsAdminDetail, NewsList, UserNewsDetail } from './features/news';

@@ -3,11 +3,11 @@ import { InputText } from "primereact/inputtext";
 import { InputTextarea } from "primereact/inputtextarea";
 import { Toast } from "primereact/toast";
 import { useMemo, useRef, useState } from "react";
-import TelebotService from "../../core/notification/telebot.service";
-import ApiService from "../../services/api.service";
+import TelebotService from "../../../core/notification/telebot.service";
+import { marketingApi } from "../api";
 import "./LeadForm.scss";
-import { AdviseForm } from "../../constants/interface";
-import { isValidPhone } from "../../shared/utils/phone";
+import { AdviseForm } from "../types";
+import { isValidPhone } from "../../../shared/utils/phone";
 
 type LeadFormState = {
     name: string;
@@ -67,7 +67,7 @@ function LeadForm({ source }: Props) {
             // 1) Save advise to backend first (but still send Telegram even if it fails)
             let apiError: unknown = null;
             try {
-                await ApiService.postAdvise(advisePayload);
+                await marketingApi.postAdvise(advisePayload);
             } catch (err) {
                 apiError = err;
             }

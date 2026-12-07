@@ -10,8 +10,8 @@ import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AdviseForm } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { AdviseForm } from "../types";
+import { marketingApi } from "../api";
 import "./advise.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -61,7 +61,7 @@ function Advise() {
     const fetchAdviseList = useCallback(async () => {
         try {
             const queryParams = queryString.stringify(adviseParams);
-            const res = await ApiService.getAdviseList(queryParams);
+            const res = await marketingApi.getAdviseList(queryParams);
             // Backend response shape isn't guaranteed; handle the common patterns safely.
             const list =
                 res?.data?.data ?? res?.data ?? res ?? [];
@@ -107,7 +107,7 @@ function Advise() {
                 submitDate: rowData.submitDate || new Date().toISOString(),
             };
 
-            await ApiService.postAdvise(payload);
+            await marketingApi.postAdvise(payload);
 
             toast.current?.show({
                 severity: "success",

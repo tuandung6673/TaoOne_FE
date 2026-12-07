@@ -136,16 +136,6 @@ export interface CartItem {
     size?: string;
 }
 
-export interface AdviseForm {
-    id?: string;
-    name?: string;
-    phone?: string;
-    note?: string;
-    source?: string;
-    status: number;
-    submitDate:string;
-}
-
 export interface SaleRecord {
     id: string;
     month: number;

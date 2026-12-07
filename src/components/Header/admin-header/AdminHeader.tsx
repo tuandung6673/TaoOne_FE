@@ -121,6 +121,7 @@ function AdminHeader() {
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('username');
+        localStorage.removeItem('role');
         navigate('/login');
     }
 

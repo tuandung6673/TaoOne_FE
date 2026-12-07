@@ -6,7 +6,7 @@ Một ứng dụng React duy nhất, chia thành các module có ranh giới rõ
 
 ```
 src/
-  app/        Router, providers, layouts, header; pages/ là nơi ghép nhiều feature
+  app/        Providers, layouts, header; router/ khai báo route; pages/ ghép nhiều feature
   features/   Mỗi thư mục là một nghiệp vụ
     account/    Đăng nhập, đăng ký, sổ địa chỉ, đổi mật khẩu
     catalog/    Sản phẩm, danh mục, tìm kiếm, banner

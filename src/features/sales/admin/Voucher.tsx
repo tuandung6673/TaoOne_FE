@@ -13,8 +13,8 @@ import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AllRouteType, ROLE } from "../../../core/routing/routes";
-import { VoucherListItem } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { VoucherListItem } from "../types";
+import { salesApi } from "../api";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import "./Voucher.scss";
 
@@ -68,7 +68,7 @@ function Voucher() {
                 offSet: first,
                 pageSize: rows
             });
-            const res = await ApiService.getVoucherList(queryParams);
+            const res = await salesApi.getVoucherList(queryParams);
             const data = res?.data?.data ?? res?.data ?? res ?? [];
             setRecordsTotal(res?.data?.recordsTotal ?? 0);
             setList(Array.isArray(data) ? data : []);
@@ -115,10 +115,10 @@ function Voucher() {
 
     const handleToggleStatus = useCallback(async (rowData: VoucherListItem) => {
         try {
-            const detail = await ApiService.getVoucherDetail(rowData.id);
+            const detail = await salesApi.getVoucherDetail(rowData.id);
             const fullData = detail?.data ?? detail;
             const payload = { ...fullData, status: rowData.status === 1 ? 0 : 1 };
-            const response = await ApiService.postVoucher(payload);
+            const response = await salesApi.postVoucher(payload);
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -143,7 +143,7 @@ function Voucher() {
     const handleDelete = useCallback(async () => {
         if (!selectedId) return;
         try {
-            const response = await ApiService.deleteVoucher(selectedId);
+            const response = await salesApi.deleteVoucher(selectedId);
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",

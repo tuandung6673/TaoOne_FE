@@ -2,7 +2,7 @@
 import { useNavigate } from "react-router";
 import { useRef } from "react";
 import { ItemDetail } from "../types";
-import { useCart } from "../../../custom-hook/CartContext";
+import { useCart } from "../../sales/state/CartContext";
 import "./ProductItem.scss";
 
 interface Props {

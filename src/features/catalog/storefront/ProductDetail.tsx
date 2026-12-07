@@ -16,7 +16,7 @@ import { CAM_KET, QUA_TANG } from "../../../core/config/storeInfo";
 import { AllRouteType } from "../../../core/routing/routes";
 import { ProductCommentSummary } from "../../reviews/types";
 import { ItemDetail, SubImage } from "../types";
-import { useCart } from "../../../custom-hook/CartContext";
+import { useCart } from "../../sales/state/CartContext";
 import GiftIcon from "../assets/giftbox.png";
 import saleLogo from "../assets/sale_tag_2.png";
 import { reviewsApi } from "../../reviews/api";

@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode, useEffect } from "react";
-import { CartItem } from "../constants/interface";
+import { CartItem } from "../types";
 
 interface CartContextType {
     cartItems: CartItem[];

@@ -10,10 +10,10 @@ import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Category, CategoryDetail } from "../../../features/catalog/types";
-import { VoucherModel } from "../../../constants/interface";
-import { catalogApi } from "../../../features/catalog/api";
-import ApiService from "../../../services/api.service";
+import { Category, CategoryDetail } from "../../catalog/types";
+import { VoucherModel } from "../types";
+import { catalogApi } from "../../catalog/api";
+import { salesApi } from "../api";
 import { formatDateParam } from "../../../shared/utils/format";
 import "./VoucherDetail.scss";
 
@@ -74,7 +74,7 @@ function VoucherDetail() {
 
     const fetchVoucherDetail = useCallback(async (id: string, categoryList: Category[]) => {
         try {
-            const res = await ApiService.getVoucherDetail(id);
+            const res = await salesApi.getVoucherDetail(id);
             const detail: VoucherModel = res?.data ?? res;
             setFormData(detail);
             if (detail.start_date && detail.end_date) {
@@ -201,7 +201,7 @@ function VoucherDetail() {
         }
 
         try {
-            const response = await ApiService.postVoucher(data);
+            const response = await salesApi.postVoucher(data);
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",

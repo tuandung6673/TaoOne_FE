@@ -11,8 +11,8 @@ import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { OrderProductItem, PaymentForm } from "../../../constants/interface";
-import ApiService from "../../../services/api.service";
+import { OrderProductItem, PaymentForm } from "../types";
+import { salesApi } from "../api";
 import "./Order.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -65,7 +65,7 @@ function Order() {
     const fetchOrder = useCallback(async (params: typeof orderParams) => {
         try {
             const queryParams = queryString.stringify(params);
-            const response = await ApiService.getPaymentList(queryParams);
+            const response = await salesApi.getPaymentList(queryParams);
             setOrderList(response.data.data);
             setRecordsTotal(response.data.recordsTotal);
         } catch (err) {
@@ -144,7 +144,7 @@ function Order() {
 
     const acceptDeleteOrder = useCallback(async () => {
         try {
-            const deleteCtg = await ApiService.deletePayment(selectedId || "");
+            const deleteCtg = await salesApi.deletePayment(selectedId || "");
             if (deleteCtg.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -189,7 +189,7 @@ function Order() {
             status: newStatus,
         };
         try {
-            const response = await ApiService.updatePaymentStatus(data);
+            const response = await salesApi.updatePaymentStatus(data);
             if (response.status === "success") {
                 toast.current?.show({
                     severity: "success",

@@ -1,9 +1,7 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { CheckApplyVoucherRequest, PaymentForm } from "../constants/interface";
-import axiosInstance from "../core/http/api.interceptor";
+import axiosInstance from "../../core/http/api.interceptor";
+import { PaymentForm, CheckApplyVoucherRequest } from "./types";
 
-const ApiService = {
-    // Payment
+export const salesApi = {
     getPaymentList: async (queryParams: string) => {
         try {
             const response = await axiosInstance.get(
@@ -51,7 +49,6 @@ const ApiService = {
         }
     },
 
-    // Account
     getOrderHistory: async (queryParams: string = "") => {
         try {
             const url = queryParams
@@ -65,7 +62,6 @@ const ApiService = {
         }
     },
 
-    // Voucher
     getVoucherList: async (queryParams: string = "") => {
         try {
             const url = queryParams
@@ -128,8 +124,4 @@ const ApiService = {
             throw error;
         }
     },
-
-    // Product Comment
 };
-
-export default ApiService;

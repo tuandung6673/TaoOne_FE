@@ -29,9 +29,6 @@ export class PaymentForm extends UserInfo {
     total_bill?:number = 0;
     date?:string = "";
 }
-export interface Window {
-    fbAsyncInit: () => void;
-}
 
 export interface CartItem {
     id: string;

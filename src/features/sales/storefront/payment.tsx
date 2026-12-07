@@ -7,20 +7,20 @@ import { Toast } from "primereact/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
-import { BANK_INFO, TIEN_COC } from "../../constants/constants";
-import { Address } from "../../features/account/types";
-import { ItemDetail } from "../../features/catalog/types";
-import { CartItem, PaymentForm } from "../../constants/interface";
-import { useCart } from "../../custom-hook/CartContext";
-import { useAuth } from "../../core/auth/useAuth";
-import { useVoucher } from "../../custom-hook/VoucherContext";
-import QrLogo from "../../images/qr-code.jpg";
-import { accountApi } from "../../features/account/api";
-import { catalogApi } from "../../features/catalog/api";
-import ApiService from "../../services/api.service";
-import TelebotService from "../../core/notification/telebot.service";
-import VietnamUnitService from "../../core/location/vietnam_unit.service";
-import ThankYou from "../thank-you/ThankYou";
+import { BANK_INFO, TIEN_COC } from "../constants";
+import { Address } from "../../account/types";
+import { ItemDetail } from "../../catalog/types";
+import { CartItem, PaymentForm } from "../types";
+import { useCart } from "../state/CartContext";
+import { useAuth } from "../../../core/auth/useAuth";
+import { useVoucher } from "../state/VoucherContext";
+import QrLogo from "../assets/qr-code.jpg";
+import { accountApi } from "../../account/api";
+import { catalogApi } from "../../catalog/api";
+import { salesApi } from "../api";
+import TelebotService from "../../../core/notification/telebot.service";
+import VietnamUnitService from "../../../core/location/vietnam_unit.service";
+import ThankYou from "./ThankYou";
 import "./payment.scss";
 
 enum PaymentMethod {
@@ -378,7 +378,7 @@ function Payment() {
             }];
             data.total_bill = productDetail.salePrice;
             try {
-                const response = await ApiService.postPayment(data);
+                const response = await salesApi.postPayment(data);
                 if (response.status === "success") {
                     toast.current?.show({
                         severity: "success",
@@ -420,7 +420,7 @@ function Payment() {
                 data.total_bill = total;
                 data.voucher_code = voucherCodeToSend;
                 try {
-                    const response = await ApiService.postPayment(data);
+                    const response = await salesApi.postPayment(data);
                     if (response.status === "success") {
                         toast.current?.show({
                             severity: "success",

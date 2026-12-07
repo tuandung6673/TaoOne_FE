@@ -1,5 +1,5 @@
 import "./ThankYou.scss";
-import { PaymentForm } from "./../../constants/interface";
+import { PaymentForm } from "../types";
 import { Button } from "primereact/button";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";

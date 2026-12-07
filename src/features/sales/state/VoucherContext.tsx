@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { CheckApplyVoucherResult } from "../constants/interface";
-import ApiService from "../services/api.service";
+import { CheckApplyVoucherResult } from "../types";
+import { salesApi } from "../api";
 import { useCart } from "./CartContext";
 
 interface ApplyVoucherOutcome {
@@ -45,7 +45,7 @@ export const VoucherProvider = ({ children }: { children: ReactNode }) => {
                 price: item.salePrice,
                 quantity: item.quantity
             }));
-            const res = await ApiService.checkApplyVoucher({
+            const res = await salesApi.checkApplyVoucher({
                 code: trimmedCode,
                 phone: phone ?? null,
                 cart

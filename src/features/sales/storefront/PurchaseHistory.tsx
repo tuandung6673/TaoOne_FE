@@ -1,9 +1,9 @@
 import moment from "moment";
 import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { useCallback, useEffect, useState } from "react";
-import { OrderProductItem, PaymentForm } from "../../constants/interface";
-import ApiService from "../../services/api.service";
-import { formatNumber } from "../../shared/utils/format";
+import { OrderProductItem, PaymentForm } from "../types";
+import { salesApi } from "../api";
+import { formatNumber } from "../../../shared/utils/format";
 import "./PurchaseHistory.scss";
 
 const ORDER_STATUS_LABELS: Record<number, string> = {
@@ -34,7 +34,7 @@ function PurchaseHistory() {
     const fetchOrders = useCallback(async () => {
         setLoading(true);
         try {
-            const res = await ApiService.getOrderHistory(`offSet=${first}&pageSize=${PAGE_SIZE}`);
+            const res = await salesApi.getOrderHistory(`offSet=${first}&pageSize=${PAGE_SIZE}`);
             const data = res?.data?.data ?? res?.data ?? res ?? [];
             setOrders(Array.isArray(data) ? data : []);
             setRecordsTotal(res?.data?.recordsTotal ?? 0);

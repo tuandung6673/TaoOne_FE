@@ -52,6 +52,19 @@ Chỉ tạo file hoặc thư mục khi thực sự có nội dung cho nó.
 
 Không import trực tiếp. Màn hình khai báo thứ nó cần qua props, và một trang trong `src/app/pages/` truyền vào. Ví dụ: `src/app/pages/PaymentPage.tsx` đưa API sản phẩm và sổ địa chỉ cho màn hình thanh toán.
 
+### Thư viện UI
+
+Dự án đang chuyển dần từ PrimeReact sang Ant Design v5. Bảng và phân trang đã dùng antd; các thành phần còn lại (nút, form, hộp thoại, toast...) vẫn là PrimeReact.
+
+- Màu và cỡ chữ của antd khai báo ở `src/app/theme.ts`. Mã màu được chép từ `shared/styles/_tokens.scss`, đổi thì đổi cả hai nơi.
+- Màn hình mới có bảng hoặc phân trang thì dùng `Table`, `Pagination` của antd.
+- Backend dùng `offSet`, antd dùng số trang: quy đổi bằng `shared/utils/pagination.ts`.
+  - `pageToOffset`: đổi số dòng mỗi trang thì quay về đầu danh sách.
+  - `clampOffset`: gọi sau khi tải dữ liệu, để lùi về trang cuối khi trang đang xem không còn dòng nào.
+- Tìm kiếm hoặc đổi bộ lọc phải đặt `offSet` về 0.
+- Mọi `Table` đặt `scroll={{ x: "max-content" }}`: rộng quá thì cuộn ngang, tiêu đề cột không xuống dòng.
+- Cột chữ dùng `render: clampText` (`shared/ui/clampText.tsx`): tối đa 2 dòng, dài hơn thì hiện "...". Quy tắc CSS ở `shared/styles/_antd.scss`.
+
 ### Kiểm tra trước khi commit
 
 ```

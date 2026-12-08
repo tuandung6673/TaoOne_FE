@@ -1,13 +1,11 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -15,6 +13,8 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AllRouteType } from "../../../core/routing/routes";
 import { DropdownInterface, ItemDetail } from "../types";
 import { catalogApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./Watch.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -63,23 +63,38 @@ function Watch() {
         [breadcrumbLabel]
     );
 
+    const goToOffset = useCallback((offset: number, pageSize: number) => {
+        setRows(pageSize);
+        setFirst(offset);
+        setSlideParams((prevParams) => ({
+            ...prevParams,
+            offSet: offset,
+            pageSize,
+        }));
+    }, []);
+
     const fetchWatch = useCallback(async (params: typeof slideParams) => {
         try {
             const queryParams = queryString.stringify(params);
             const response = await catalogApi.getProductList(queryParams);
             setRecordsTotal(response.data.recordsTotal);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            const offset = clampOffset(params.offSet, params.pageSize, response.data.recordsTotal);
+            if (offset !== params.offSet) goToOffset(offset, params.pageSize);
             setWatchList(response.data.data);
         } catch (err) {
             console.error(err);
         }
-    }, []);
+    }, [goToOffset]);
 
     useEffect(() => {
         if (!categoryName) return;
 
+        setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
             category_code: categoryName,
+            offSet: 0,
         }));
 
         const fetchCategoryDetail = async () => {
@@ -108,15 +123,9 @@ function Watch() {
         if (slideParams.category_code) fetchWatch(slideParams);
     }, [slideParams, rows, first, fetchWatch]);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setRows(event.rows);
-        setFirst(event.first);
-        setSlideParams((prevParams) => ({
-            ...prevParams,
-            offSet: event.first,
-            pageSize: event.rows,
-        }));
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        goToOffset(pageToOffset(page, pageSize, rows), pageSize);
+    }, [rows, goToOffset]);
 
     const imageBodyTemplate = useCallback((product: ItemDetail) => (
         <img
@@ -158,8 +167,11 @@ function Watch() {
     ), []);
 
     const searchHandler = useCallback(() => {
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             filter: searchValue,
         }));
     }, [searchValue]);
@@ -172,8 +184,11 @@ function Watch() {
 
     const changeStatusHanlder = useCallback((e: DropdownChangeEvent) => {
         setSelectStatus(e.value);
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             status: e.value,
         }));
         op2.current?.toggle(e.originalEvent);
@@ -181,8 +196,11 @@ function Watch() {
 
     const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
         setSelectCtg(e.value);
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             category_detail_id: e.value ? e.value : "",
         }));
         op2.current?.toggle(e.originalEvent);
@@ -238,6 +256,17 @@ function Watch() {
         const currentPath = window.location.pathname;
         navigate(`${currentPath}/${selectedId}`);
     }, [navigate, selectedId]);
+
+    const columns: TableColumnsType<ItemDetail> = [
+        { title: "Hình ảnh", render: (_, row) => imageBodyTemplate(row) },
+        { title: "Tên", dataIndex: "name", render: clampText },
+        { title: "Loại chi tiết", dataIndex: "category_detail_name", render: clampText },
+        { title: "Phiên bản", dataIndex: "size", render: clampText },
+        { title: "Giá bán", render: (_, row) => priceFormatTemplate(row, "salePrice") },
+        { title: "Giá niêm yết", render: (_, row) => priceFormatTemplate(row, "price") },
+        { title: "Hiển thị", render: (_, row) => showStatusTemplate(row) },
+        { title: "Tùy chọn", render: (_, row) => optionsTemplate(row) }
+    ];
 
     return (
         <>
@@ -313,49 +342,20 @@ function Watch() {
                 </div>
                 <div className="card">
                     <div>
-                        <DataTable value={watchList}>
-                            <Column
-                                field="img"
-                                header="Hình ảnh"
-                                body={imageBodyTemplate}
-                            ></Column>
-                            <Column field="name" header="Tên"></Column>
-                            <Column
-                                field="category_detail_name"
-                                header="Loại chi tiết"
-                            ></Column>
-                            <Column field="size" header="Phiên bản"></Column>
-                            <Column
-                                field="salePrice"
-                                header="Giá bán"
-                                body={(rowData) =>
-                                    priceFormatTemplate(rowData, "salePrice")
-                                }
-                            ></Column>
-                            <Column
-                                field="price"
-                                header="Giá niêm yết"
-                                body={(rowData) =>
-                                    priceFormatTemplate(rowData, "price")
-                                }
-                            ></Column>
-                            <Column field="status" header="Hiển thị" body={showStatusTemplate}></Column>
-                            <Column
-                                header="Tùy chọn"
-                                body={optionsTemplate}
-                            ></Column>
-                        </DataTable>
-                    </div>
-                    <div className="flex justify-content-between surface-section">
-                        <div className="flex align-items-center pl-3">
-                            Tổng số {recordsTotal} bản ghi
-                        </div>
-                        <Paginator
-                            first={first}
-                            rows={rows}
-                            totalRecords={recordsTotal}
-                            rowsPerPageOptions={[20, 30, 50, 100]}
-                            onPageChange={onPageChange}
+                        <Table
+                            scroll={{ x: "max-content" }}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={watchList}
+                            pagination={{
+                                current: offsetToPage(first, rows),
+                                pageSize: rows,
+                                total: recordsTotal,
+                                showSizeChanger: true,
+                                pageSizeOptions: [20, 30, 50, 100],
+                                showTotal: (total) => `Tổng số ${total} bản ghi`,
+                                onChange: onPageChange
+                            }}
                         />
                     </div>
                 </div>

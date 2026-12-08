@@ -1,18 +1,18 @@
 import moment from "moment";
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable, DataTableExpandedRows, DataTableValueArray } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { OrderProductItem, PaymentForm } from "../types";
 import { salesApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./Order.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -58,9 +58,21 @@ function Order() {
     const [recordsTotal, setRecordsTotal] = useState(0);
     const [first, setFirst] = useState(0);
     const [rows, setRows] = useState(10);
-    const [expandedRows, setExpandedRows] = useState<
-        DataTableExpandedRows | DataTableValueArray | undefined
-    >(undefined);
+    const [expandedKeys, setExpandedKeys] = useState<readonly React.Key[]>([]);
+
+    const goToOffset = useCallback((offset: number, pageSize: number) => {
+        setRows(pageSize);
+        setFirst(offset);
+        setOrderParams((prevParams) => ({
+            ...prevParams,
+            offSet: offset,
+            pageSize,
+        }));
+    }, []);
+
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        goToOffset(pageToOffset(page, pageSize, rows), pageSize);
+    }, [rows, goToOffset]);
 
     const fetchOrder = useCallback(async (params: typeof orderParams) => {
         try {
@@ -68,10 +80,13 @@ function Order() {
             const response = await salesApi.getPaymentList(queryParams);
             setOrderList(response.data.data);
             setRecordsTotal(response.data.recordsTotal);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            const offset = clampOffset(params.offSet, params.pageSize, response.data.recordsTotal);
+            if (offset !== params.offSet) goToOffset(offset, params.pageSize);
         } catch (err) {
             console.error(err);
         }
-    }, []);
+    }, [goToOffset]);
 
     useEffect(() => {
         fetchOrder(orderParams);
@@ -79,26 +94,22 @@ function Order() {
 
     const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
         setSelectStatus(e.value);
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setOrderParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             status: e.value ? e.value : "0",
         }));
         op2.current?.toggle(e.originalEvent);
     }, []);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setRows(event.rows);
-        setFirst(event.first);
-        setOrderParams((prevParams) => ({
-            ...prevParams,
-            offSet: event.first,
-            pageSize: event.rows,
-        }));
-    }, []);
-
     const searchHandler = useCallback(() => {
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setOrderParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             filter: searchValue,
         }));
     }, [searchValue]);
@@ -213,26 +224,39 @@ function Order() {
     ), []);
 
     const rowExpansionTemplate = useCallback((data: PaymentForm) => (
-        <DataTable value={data.products} scrollable={false}>
-            <Column field="img" header="Hình ảnh" body={imageBodyTemplate} style={{ width: "11rem" }}></Column>
-            <Column field="product_name" header="Sản phẩm" style={{ width: "700px" }}></Column>
-            <Column field="size" header="Phiên bản" style={{ width: "180px" }}></Column>
-            <Column
-                header="Số lượng"
-                field="quantity"
-                style={{ width: "200px" }}
-            ></Column>
-            <Column
-                header="Đơn giá"
-                field="salePrice"
-                body={(rowData: OrderProductItem) => priceFormatTemplate(rowData.salePrice)}
-            ></Column>
-        </DataTable>
+        <Table
+            scroll={{ x: "max-content" }}
+            rowKey={(item) => `${item.product_id}-${item.size}`}
+            dataSource={data.products}
+            pagination={false}
+            columns={[
+                { title: "Hình ảnh", render: (_, item: OrderProductItem) => imageBodyTemplate(item), width: "11rem" },
+                { title: "Sản phẩm", dataIndex: "product_name", render: clampText, width: 320 },
+                { title: "Phiên bản", dataIndex: "size", render: clampText, width: 180 },
+                { title: "Số lượng", dataIndex: "quantity", render: clampText, width: 200 },
+                { title: "Đơn giá", render: (_, item: OrderProductItem) => priceFormatTemplate(item.salePrice) }
+            ]}
+        />
     ), [imageBodyTemplate, priceFormatTemplate]);
 
     const allowExpansion = useCallback((rowData: PaymentForm) => {
         return (rowData.products?.length || 0) > 0;
     }, []);
+
+    const columns: TableColumnsType<PaymentForm> = [
+        { title: "Số ĐT", dataIndex: "phone", render: clampText, width: 120, fixed: "left" },
+        { title: "Tổng HĐ", render: (_, row) => priceFormatTemplate(row.total_bill ?? 0), width: 100, fixed: "left" },
+        { title: "Tên KH", dataIndex: "name", render: clampText, width: 200 },
+        { title: "Địa chỉ", dataIndex: "address", render: clampText, width: 320 },
+        { title: "T.Phố", dataIndex: "tp", render: clampText, width: 180 },
+        { title: "Q.Huyện", dataIndex: "qh", render: clampText, width: 180 },
+        { title: "P.Xã", dataIndex: "px", render: clampText, width: 180 },
+        { title: "Ngày đặt", render: (_, row) => dateTemplate(row), width: 140 },
+        { title: "Thanh toán", render: (_, row) => clampText(methodTemplate(row)), width: 200 },
+        { title: "Ghi chú", dataIndex: "note", render: clampText, width: 320 },
+        { title: "Trạng thái", render: (_, row) => statusTemplate(row), width: 140, fixed: "right" },
+        { key: "options", render: (_, row) => optionsTemplate(row), width: 60, fixed: "right" }
+    ];
 
     return (
         <>
@@ -288,99 +312,28 @@ function Order() {
                     </div>
                 </div>
                 <div className="card">
-                    <DataTable
-                        value={orderList}
-                        expandedRows={expandedRows}
-                        onRowToggle={(e) => setExpandedRows(e.data)}
-                        rowExpansionTemplate={rowExpansionTemplate}
-                        scrollable
-                    >
-                        <Column
-                            expander={allowExpansion}
-                            style={{ width: "5rem" }}
-                            frozen
-                        />
-                        <Column
-                            style={{ minWidth: "120px" }}
-                            field="phone"
-                            header="Số ĐT"
-                            frozen
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "100px" }}
-                            field="total_bill"
-                            header="Tổng HĐ"
-                            body={(rowData) => priceFormatTemplate(rowData.total_bill)}
-                            frozen
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "200px" }}
-                            field="name"
-                            header="Tên KH"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "500px" }}
-                            field="address"
-                            header="Địa chỉ"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "180px" }}
-                            field="tp"
-                            header="T.Phố"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "180px" }}
-                            field="qh"
-                            header="Q.Huyện"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "180px" }}
-                            field="px"
-                            header="P.Xã"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "140px" }}
-                            field="date"
-                            header="Ngày đặt"
-                            body={dateTemplate}
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "200px" }}
-                            field="payment_method"
-                            header="Thanh toán"
-                            body={methodTemplate}
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "400px" }}
-                            field="note"
-                            header="Ghi chú"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "140px" }}
-                            field="status"
-                            header="Trạng thái"
-                            body={statusTemplate}
-                            frozen
-                            alignFrozen="right"
-                        ></Column>
-                        <Column
-                            style={{ minWidth: "40px" }}
-                            body={optionsTemplate}
-                            frozen
-                            alignFrozen="right"
-                        ></Column>
-                    </DataTable>
-                </div>
-                <div className="flex justify-content-between surface-section">
-                    <div className="flex align-items-center pl-3">
-                        Tổng số {recordsTotal} bản ghi
-                    </div>
-                    <Paginator
-                        first={first}
-                        rows={rows}
-                        totalRecords={recordsTotal}
-                        rowsPerPageOptions={[10, 20, 30]}
-                        onPageChange={onPageChange}
+                    <Table
+                        rowKey="id"
+                        columns={columns}
+                        dataSource={orderList}
+                        scroll={{ x: "max-content", y: "calc(70vh - 56px)" }}
+                        expandable={{
+                            expandedRowKeys: expandedKeys,
+                            onExpandedRowsChange: setExpandedKeys,
+                            expandedRowRender: rowExpansionTemplate,
+                            rowExpandable: allowExpansion,
+                            columnWidth: "5rem",
+                            fixed: "left"
+                        }}
+                        pagination={{
+                            current: offsetToPage(first, rows),
+                            pageSize: rows,
+                            total: recordsTotal,
+                            showSizeChanger: true,
+                            pageSizeOptions: [10, 20, 30],
+                            showTotal: (total) => `Tổng số ${total} bản ghi`,
+                            onChange: onPageChange
+                        }}
                     />
                 </div>
                 <OverlayPanel ref={op}>

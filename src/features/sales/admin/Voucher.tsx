@@ -1,12 +1,10 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { InputSwitch } from "primereact/inputswitch";
 import { InputText } from "primereact/inputtext";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
@@ -15,7 +13,9 @@ import { useNavigate } from "react-router-dom";
 import { AllRouteType, ROLE } from "../../../core/routing/routes";
 import { VoucherListItem } from "../types";
 import { salesApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./Voucher.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -57,7 +57,6 @@ function Voucher() {
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState<number | null>(null);
-    const [selectedId, setSelectedId] = useState<string | null>(null);
 
     const fetchList = useCallback(async () => {
         setLoading(true);
@@ -70,7 +69,10 @@ function Voucher() {
             });
             const res = await salesApi.getVoucherList(queryParams);
             const data = res?.data?.data ?? res?.data ?? res ?? [];
-            setRecordsTotal(res?.data?.recordsTotal ?? 0);
+            const total = res?.data?.recordsTotal ?? 0;
+            setRecordsTotal(total);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            setFirst(clampOffset(first, rows, total));
             setList(Array.isArray(data) ? data : []);
         } catch (err) {
             setList([]);
@@ -95,10 +97,10 @@ function Voucher() {
         }
     }, [searchHandler]);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setFirst(event.first);
-        setRows(event.rows);
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        setFirst(pageToOffset(page, pageSize, rows));
+        setRows(pageSize);
+    }, [rows]);
 
     const handleStatusFilterChange = useCallback((e: DropdownChangeEvent) => {
         setFirst(0);
@@ -140,10 +142,9 @@ function Voucher() {
         }
     }, [fetchList]);
 
-    const handleDelete = useCallback(async () => {
-        if (!selectedId) return;
+    const handleDelete = useCallback(async (id: string) => {
         try {
-            const response = await salesApi.deleteVoucher(selectedId);
+            const response = await salesApi.deleteVoucher(id);
             if (response?.status === "success") {
                 toast.current?.show({
                     severity: "success",
@@ -163,10 +164,9 @@ function Voucher() {
                 life: 2000
             });
         }
-    }, [selectedId, fetchList]);
+    }, [fetchList]);
 
     const confirmDelete = useCallback((rowData: VoucherListItem) => {
-        setSelectedId(rowData.id);
         confirmDialog({
             header: "Xác nhận",
             message: `Bạn muốn xóa voucher "${rowData.code}" không?`,
@@ -174,7 +174,7 @@ function Voucher() {
             acceptClassName: "p-button-danger",
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: handleDelete
+            accept: () => handleDelete(rowData.id)
         });
     }, [handleDelete]);
 
@@ -192,6 +192,17 @@ function Voucher() {
             />
         </div>
     ), [handleEdit, confirmDelete]);
+
+    const columns: TableColumnsType<VoucherListItem> = [
+        { title: "Code", dataIndex: "code", render: clampText },
+        { title: "Tên voucher", dataIndex: "name", render: clampText },
+        { title: "Loại giảm", render: (_, row) => discountTypeTemplate(row) },
+        { title: "Giá trị", render: (_, row) => formatDiscountValue(row), className: "white-space-nowrap" },
+        { title: "Thời gian hiệu lực", render: (_, row) => effectiveTimeTemplate(row), className: "white-space-nowrap" },
+        { title: "Đã dùng/Giới hạn", render: (_, row) => usageTemplate(row) },
+        { title: "Trạng thái", render: (_, row) => statusTemplate(row) },
+        { title: "Hành động", render: (_, row) => actionTemplate(row), width: "8rem" }
+    ];
 
     return (
         <div className="wrapper voucher-admin">
@@ -226,27 +237,22 @@ function Voucher() {
             </div>
 
             <div className="card">
-                <DataTable value={list} loading={loading} dataKey="id">
-                    <Column field="code" header="Code" />
-                    <Column field="name" header="Tên voucher" />
-                    <Column header="Loại giảm" body={discountTypeTemplate} />
-                    <Column header="Giá trị" body={formatDiscountValue} />
-                    <Column header="Thời gian hiệu lực" body={effectiveTimeTemplate} />
-                    <Column header="Đã dùng/Giới hạn" body={usageTemplate} />
-                    <Column header="Trạng thái" body={statusTemplate} />
-                    <Column header="Hành động" body={actionTemplate} style={{ width: "8rem" }} />
-                </DataTable>
-
-                <div className="flex justify-content-between surface-section">
-                    <div className="flex align-items-center pl-3">Tổng số {recordsTotal} voucher</div>
-                    <Paginator
-                        first={first}
-                        rows={rows}
-                        totalRecords={recordsTotal}
-                        rowsPerPageOptions={[10, 20, 50]}
-                        onPageChange={onPageChange}
-                    />
-                </div>
+                <Table
+                    scroll={{ x: "max-content" }}
+                    rowKey="id"
+                    columns={columns}
+                    dataSource={list}
+                    loading={loading}
+                    pagination={{
+                        current: offsetToPage(first, rows),
+                        pageSize: rows,
+                        total: recordsTotal,
+                        showSizeChanger: true,
+                        pageSizeOptions: [10, 20, 50],
+                        showTotal: (total) => `Tổng số ${total} voucher`,
+                        onChange: onPageChange
+                    }}
+                />
             </div>
         </div>
     );

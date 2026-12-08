@@ -1,19 +1,19 @@
+import { Table, TableColumnsType } from "antd";
 import moment from 'moment';
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
-import { Column } from "primereact/column";
 import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { InputText } from "primereact/inputtext";
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { NewsDetail } from "../types";
+import { clampText } from "../../../shared/ui/clampText";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import { newsApi } from "../api";
+import { NewsDetail } from "../types";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Tin tức" }];
@@ -35,16 +35,29 @@ const NewsAdmin = () => {
     const [first, setFirst] = useState(0);
     const [rows, setRows] = useState(10);
 
+    const goToOffset = useCallback((offset: number, pageSize: number) => {
+        setRows(pageSize);
+        setFirst(offset);
+        setNewsParams((prevParams) => ({
+            ...prevParams,
+            offSet: offset,
+            pageSize,
+        }));
+    }, []);
+
     const fetchNews = useCallback(async (params: typeof newsParams) => {
         try {
             const queryParams = queryString.stringify(params);
             const response = await newsApi.getNewsList(queryParams);
             setRecordsTotal(response.data.recordsTotal);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            const offset = clampOffset(params.offSet, params.pageSize, response.data.recordsTotal);
+            if (offset !== params.offSet) goToOffset(offset, params.pageSize);
             setNewsList(response.data.data);
         } catch (err) {
             console.error(err);
         }
-    }, []);
+    }, [goToOffset]);
 
     useEffect(() => {
         fetchNews(newsParams);
@@ -126,8 +139,11 @@ const NewsAdmin = () => {
     }, [navigate]);
 
     const searchHandler = useCallback(() => {
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setNewsParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             filter: searchValue,
         }));
     }, [searchValue]);
@@ -144,15 +160,19 @@ const NewsAdmin = () => {
         return moment(value).format('DD/MM/YYYY hh:mm:ss');
     }, []);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setRows(event.rows);
-        setFirst(event.first);
-        setNewsParams((prevParams) => ({
-            ...prevParams,
-            offSet: event.first,
-            pageSize: event.rows,
-        }));
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        goToOffset(pageToOffset(page, pageSize, rows), pageSize);
+    }, [rows, goToOffset]);
+
+    const columns: TableColumnsType<NewsDetail> = [
+        { title: "Thumbnail", render: (_, row) => imageBodyTemplate(row) },
+        { title: "Tiêu đề", dataIndex: "title", render: clampText },
+        { title: "Slug", dataIndex: "slug", render: clampText },
+        { title: "Ngày đăng", render: (sth, row) => dateBodyTemplate(row, "publishedAt") },
+        { title: "Ngày cập nhật", render: (sth, row) => dateBodyTemplate(row, "updatedAt") },
+        { title: "Hiển thị", render: (_, row) => showStatusTemplate(row) },
+        { key: "options", render: (_, row) => optionsTemplate(row) }
+    ];
 
     return (
         <>
@@ -195,35 +215,20 @@ const NewsAdmin = () => {
                 </div>
                 <div className="card">
                     <div>
-                        <DataTable value={newsList}>
-                            <Column
-                                field="thumbnailUrl"
-                                header="Thumbnail"
-                                body={imageBodyTemplate}
-                            ></Column>
-                            <Column field="title" header="Tiêu đề"></Column>
-                            <Column field="slug" header="Slug"></Column>
-                            {/* <Column field="excerpt" header="Mô tả ngắn" body={(rowData) => stripHtmlAndDecode(rowData.excerpt)}></Column> */}
-                            <Column field="publishedAt" header="Ngày đăng" body={(rowData) => dateBodyTemplate(rowData, 'publishedAt')}></Column>
-                            <Column field="updatedAt" header="Ngày cập nhật" body={(rowData) => dateBodyTemplate(rowData, 'updatedAt')}></Column>
-                            <Column
-                                field="status"
-                                header="Hiển thị"
-                                body={showStatusTemplate}
-                            ></Column>
-                            <Column body={optionsTemplate}></Column>
-                        </DataTable>
-                    </div>
-                    <div className="flex justify-content-between surface-section">
-                        <div className="flex align-items-center pl-3">
-                            Tổng số {recordsTotal} bản ghi
-                        </div>
-                        <Paginator
-                            first={first}
-                            rows={rows}
-                            totalRecords={recordsTotal}
-                            rowsPerPageOptions={[10, 20, 30]}
-                            onPageChange={onPageChange}
+                        <Table
+                            scroll={{ x: "max-content" }}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={newsList}
+                            pagination={{
+                                current: offsetToPage(first, rows),
+                                pageSize: rows,
+                                total: recordsTotal,
+                                showSizeChanger: true,
+                                pageSizeOptions: [10, 20, 30],
+                                showTotal: (total) => `Tổng số ${total} bản ghi`,
+                                onChange: onPageChange
+                            }}
                         />
                     </div>
                 </div>

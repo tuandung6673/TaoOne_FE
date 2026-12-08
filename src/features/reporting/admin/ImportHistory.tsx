@@ -1,11 +1,11 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Toast } from "primereact/toast";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reportingApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
 import "./Import.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -19,8 +19,6 @@ interface ImportHistoryItem {
     year: number;
     importedAt: string;
 }
-
-const sttTemplate = (_rowData: ImportHistoryItem, options: { rowIndex: number }) => options.rowIndex + 1;
 
 const monthYearTemplate = (rowData: ImportHistoryItem) => `Tháng ${rowData.month}/${rowData.year}`;
 
@@ -89,6 +87,15 @@ function ImportHistory() {
         />
     ), [confirmDelete]);
 
+    const columns: TableColumnsType<ImportHistoryItem> = [
+        { title: "STT", render: (_, __, index) => index + 1, width: "5rem" },
+        { title: "Tên file import", dataIndex: "fileName", render: clampText },
+        { title: "Số dòng import", dataIndex: "recordCount", render: clampText, width: "12rem" },
+        { title: "Thời gian import cho", render: (_, row) => monthYearTemplate(row), width: "12rem" },
+        { title: "Ngày thực tế import", render: (_, row) => importedAtTemplate(row), width: "14rem" },
+        { title: "Chức năng", render: (_, row) => actionTemplate(row), width: "8rem" }
+    ];
+
     return (
         <div className="wrapper import-admin">
             <Toast ref={toast} />
@@ -104,14 +111,14 @@ function ImportHistory() {
             </div>
 
             <div className="card">
-                <DataTable value={history} loading={loading} dataKey="importBatchId">
-                    <Column header="STT" body={sttTemplate} style={{ width: "5rem" }} />
-                    <Column field="fileName" header="Tên file import" />
-                    <Column field="recordCount" header="Số dòng import" style={{ width: "12rem" }} />
-                    <Column header="Thời gian import cho" body={monthYearTemplate} style={{ width: "12rem" }} />
-                    <Column header="Ngày thực tế import" body={importedAtTemplate} style={{ width: "14rem" }} />
-                    <Column header="Chức năng" body={actionTemplate} style={{ width: "8rem" }} />
-                </DataTable>
+                <Table
+                    scroll={{ x: "max-content" }}
+                    rowKey="importBatchId"
+                    columns={columns}
+                    dataSource={history}
+                    loading={loading}
+                    pagination={false}
+                />
             </div>
         </div>
     );

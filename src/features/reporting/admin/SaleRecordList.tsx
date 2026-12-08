@@ -1,14 +1,14 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
-import { DataTable } from "primereact/datatable";
 import { InputText } from "primereact/inputtext";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { SaleRecord } from "../types";
 import { reportingApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./SaleRecordList.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -36,7 +36,10 @@ function SaleRecordList() {
                 });
                 const res = await reportingApi.getSaleRecordList(queryParams);
                 const data = res?.data?.data ?? res?.data ?? res ?? [];
-                setRecordsTotal(res?.data?.recordsTotal ?? 0);
+                const total = res?.data?.recordsTotal ?? 0;
+                setRecordsTotal(total);
+                // Tổng số giảm làm trang hiện tại hết dữ liệu thì lùi về trang cuối.
+                setFirst(clampOffset(first, rows, total));
                 setList(Array.isArray(data) ? data : []);
             } catch (err) {
                 setList([]);
@@ -59,10 +62,10 @@ function SaleRecordList() {
         }
     }, [searchHandler]);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setFirst(event.first);
-        setRows(event.rows);
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        setFirst(pageToOffset(page, pageSize, rows));
+        setRows(pageSize);
+    }, [rows]);
 
     const sellPriceTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.sellPrice), []);
     const importPriceTemplate = useCallback((rowData: SaleRecord) => formatAmount(rowData.importPrice), []);
@@ -73,6 +76,30 @@ function SaleRecordList() {
     const phoneTemplate = useCallback((rowData: SaleRecord) => (
         <span className={rowData.profit < 0 ? "sale-record-negative-profit" : ""}>{'0' + rowData.phone}</span>
     ), []);
+
+    const columns: TableColumnsType<SaleRecord> = [
+        { title: "STT", dataIndex: "stt", render: clampText, width: "5rem", fixed: "left" },
+        { title: "Số điện thoại", render: (_, row) => phoneTemplate(row), width: "10rem" },
+        { title: "Địa chỉ", dataIndex: "address", render: clampText, width: "10rem" },
+        { title: "Facebook", dataIndex: "facebook", render: clampText, width: "9rem" },
+        { title: "Giới tính", dataIndex: "gender", render: clampText, width: "7rem" },
+        { title: "Dòng sản phẩm", dataIndex: "productLine", render: clampText, width: "8rem" },
+        { title: "Size", dataIndex: "size", render: clampText, width: "6rem" },
+        { title: "Màu", dataIndex: "color", render: clampText, width: "7rem" },
+        { title: "Chất liệu", dataIndex: "material", render: clampText, width: "7rem" },
+        { title: "IMEI", dataIndex: "imei", render: clampText, width: "10rem" },
+        { title: "Loại", dataIndex: "version", render: clampText, width: "7rem" },
+        { title: "Tình trạng", dataIndex: "paymentMethod", render: clampText, width: "8rem" },
+        { title: "Pin (%)", dataIndex: "battery", render: clampText, width: "6rem" },
+        { title: "Ngày bán", render: (_, row) => soldDateTemplate(row), width: "9rem" },
+        { title: "Ngày giao", render: (_, row) => deliveryDateTemplate(row), width: "9rem" },
+        { title: "Bảo hành", dataIndex: "warranty", render: clampText, width: "7rem" },
+        { title: "Giá nhập", render: (_, row) => importPriceTemplate(row), width: "9rem" },
+        { title: "Giá bán", render: (_, row) => sellPriceTemplate(row), width: "9rem" },
+        { title: "Chi phí", render: (_, row) => costTemplate(row), width: "9rem" },
+        { title: "Lợi nhuận", render: (_, row) => profitTemplate(row), width: "9rem" },
+        { title: "Ghi chú", dataIndex: "note", render: clampText, width: "10rem" }
+    ];
 
     return (
         <div className="wrapper sale-record-admin">
@@ -101,49 +128,23 @@ function SaleRecordList() {
             </div>
 
             <div className="card">
-                <DataTable
-                    value={list}
+                {/* max-content để cột giãn theo nội dung; y cộng dòng tiêu đề bằng khoảng 600px */}
+                <Table
+                    rowKey="id"
+                    columns={columns}
+                    dataSource={list}
                     loading={loading}
-                    dataKey="id"
-                    scrollable
-                    scrollHeight="600px"
-                >
-                    <Column field="stt" header="STT" frozen style={{ minWidth: "5rem" }} />
-                    <Column header="Số điện thoại" body={phoneTemplate} style={{ minWidth: "10rem" }} />
-                    <Column field="address" header="Địa chỉ" style={{ minWidth: "10rem" }} />
-                    <Column field="facebook" header="Facebook" style={{ minWidth: "9rem" }} />
-                    <Column field="gender" header="Giới tính" style={{ minWidth: "7rem" }} />
-                    <Column field="productLine" header="Dòng sản phẩm" style={{ minWidth: "8rem" }} />
-                    <Column field="size" header="Size" style={{ minWidth: "6rem" }} />
-                    <Column field="color" header="Màu" style={{ minWidth: "7rem" }} />
-                    <Column field="material" header="Chất liệu" style={{ minWidth: "7rem" }} />
-                    <Column field="imei" header="IMEI" style={{ minWidth: "10rem" }} />
-                    <Column field="version" header="Loại" style={{ minWidth: "7rem" }} />
-                    <Column field="paymentMethod" header="Tình trạng" style={{ minWidth: "8rem" }} />
-                    <Column field="battery" header="Pin (%)" style={{ minWidth: "6rem" }} />
-                    <Column header="Ngày bán" body={soldDateTemplate} style={{ minWidth: "9rem" }} />
-                    <Column header="Ngày giao" body={deliveryDateTemplate} style={{ minWidth: "9rem" }} />
-                    <Column field="warranty" header="Bảo hành" style={{ minWidth: "7rem" }} />
-                    <Column header="Giá nhập" body={importPriceTemplate} style={{ minWidth: "9rem" }} />
-                    <Column header="Giá bán" body={sellPriceTemplate} style={{ minWidth: "9rem" }} />
-                    <Column header="Chi phí" body={costTemplate} style={{ minWidth: "9rem" }} />
-                    <Column header="Lợi nhuận" body={profitTemplate} style={{ minWidth: "9rem" }} />
-                    <Column field="note" header="Ghi chú" style={{ minWidth: "10rem" }} />
-                    {/* <Column field="source" header="Nguồn" style={{ minWidth: "8rem" }} /> */}
-                </DataTable>
-
-                <div className="flex justify-content-between surface-section">
-                    <div className="flex align-items-center pl-3">
-                        Tổng số {recordsTotal} bản ghi
-                    </div>
-                    <Paginator
-                        first={first}
-                        rows={rows}
-                        totalRecords={recordsTotal}
-                        rowsPerPageOptions={[20, 50, 100]}
-                        onPageChange={onPageChange}
-                    />
-                </div>
+                    scroll={{ x: "max-content", y: 545 }}
+                    pagination={{
+                        current: offsetToPage(first, rows),
+                        pageSize: rows,
+                        total: recordsTotal,
+                        showSizeChanger: true,
+                        pageSizeOptions: [20, 50, 100],
+                        showTotal: (total) => `Tổng số ${total} bản ghi`,
+                        onChange: onPageChange
+                    }}
+                />
             </div>
         </div>
     );

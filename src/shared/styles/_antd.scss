@@ -1,0 +1,32 @@
+// Quy tắc chung cho antd Table.
+
+// Tiêu đề cột luôn nằm trên một dòng, bảng rộng quá thì cuộn ngang.
+.ant-table-thead > tr > th {
+    white-space: nowrap;
+}
+
+// Giới hạn chiều cao và cuộn trong khung.
+// !important vì antd đặt overflow-y: hidden bằng style inline khi bảng cuộn ngang.
+.ant-table-content {
+    max-height: 70vh;
+    overflow: auto !important;
+}
+
+// Nội dung ô dạng chữ (xem shared/ui/clampText.tsx).
+.cell-clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-width: 300px;
+    // break-word (không dùng anywhere) để số điện thoại, mã ngắn không bị bẻ giữa chừng.
+    overflow-wrap: break-word;
+}
+
+// Một dòng duy nhất, dùng khi một ô đã có sẵn hai dòng thông tin.
+.cell-ellipsis {
+    overflow: hidden;
+    max-width: 220px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}

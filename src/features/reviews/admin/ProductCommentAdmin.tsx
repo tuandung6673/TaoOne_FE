@@ -1,18 +1,18 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { InputSwitch } from "primereact/inputswitch";
 import { InputText } from "primereact/inputtext";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Rating } from "primereact/rating";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProductCommentItem } from "../types";
 import { reviewsApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./ProductCommentAdmin.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -29,12 +29,10 @@ const formatDate = (value: string) => {
     return isNaN(d.getTime()) ? value : d.toLocaleString("vi-VN");
 };
 
-const contentTemplate = (rowData: ProductCommentItem) => (
-    <div className="comment-content-cell">{rowData.content}</div>
-);
+const contentTemplate = (rowData: ProductCommentItem) => clampText(rowData.content);
 
 const productNameTemplate = (rowData: ProductCommentItem) => (
-    <div className="comment-product-cell">{rowData.product_name || "—"}</div>
+    <div className="comment-product-cell">{clampText(rowData.product_name || "—")}</div>
 );
 
 const ratingTemplate = (rowData: ProductCommentItem) => (
@@ -66,7 +64,10 @@ function ProductCommentAdmin() {
             });
             const res = await reviewsApi.getCommentList(queryParams);
             setList(res?.data?.data ?? []);
-            setRecordsTotal(res?.data?.recordsTotal ?? 0);
+            const total = res?.data?.recordsTotal ?? 0;
+            setRecordsTotal(total);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            setFirst(clampOffset(first, rows, total));
         } catch (err) {
             setList([]);
         } finally {
@@ -89,10 +90,10 @@ function ProductCommentAdmin() {
         }
     }, [searchHandler]);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setFirst(event.first);
-        setRows(event.rows);
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        setFirst(pageToOffset(page, pageSize, rows));
+        setRows(pageSize);
+    }, [rows]);
 
     const handleStatusFilterChange = useCallback((e: DropdownChangeEvent) => {
         setFirst(0);
@@ -162,7 +163,7 @@ function ProductCommentAdmin() {
 
     const nameTemplate = useCallback((rowData: ProductCommentItem) => (
         <div className="comment-name-cell">
-            <div className="comment-name">{rowData.name}</div>
+            <div className="comment-name cell-ellipsis" title={rowData.name}>{rowData.name}</div>
             <div className="comment-phone">{rowData.phone}</div>
         </div>
     ), []);
@@ -178,6 +179,16 @@ function ProductCommentAdmin() {
             onClick={() => confirmDelete(rowData)}
         />
     ), [confirmDelete]);
+
+    const columns: TableColumnsType<ProductCommentItem> = [
+        { title: "Khách hàng", render: (_, row) => nameTemplate(row), width: 180 },
+        { title: "Sản phẩm", render: (_, row) => productNameTemplate(row), width: 200 },
+        { title: "Đánh giá", render: (_, row) => ratingTemplate(row), width: "10rem" },
+        { title: "Nội dung", render: (_, row) => contentTemplate(row), width: 300 },
+        { title: "Thời gian", render: (_, row) => dateTemplate(row), width: "12rem" },
+        { title: "Hiển thị", render: (_, row) => statusTemplate(row), width: "8rem" },
+        { key: "actions", render: (_, row) => actionTemplate(row), width: "4rem" }
+    ];
 
     return (
         <div className="wrapper comment-admin">
@@ -211,26 +222,23 @@ function ProductCommentAdmin() {
             </div>
 
             <div className="card">
-                <DataTable value={list} loading={loading} dataKey="id">
-                    <Column header="Khách hàng" body={nameTemplate} style={{ minWidth: "180px" }} />
-                    <Column header="Sản phẩm" body={productNameTemplate} style={{ minWidth: "200px" }} />
-                    <Column header="Đánh giá" body={ratingTemplate} style={{ width: "10rem" }} />
-                    <Column header="Nội dung" body={contentTemplate} style={{ minWidth: "300px" }} />
-                    <Column header="Thời gian" body={dateTemplate} style={{ width: "12rem" }} />
-                    <Column header="Hiển thị" body={statusTemplate} style={{ width: "8rem" }} />
-                    <Column header="" body={actionTemplate} style={{ width: "4rem" }} />
-                </DataTable>
+                <Table
+                    scroll={{ x: "max-content" }}
+                    rowKey="id"
+                    columns={columns}
+                    dataSource={list}
+                    loading={loading}
+                    pagination={{
+                        current: offsetToPage(first, rows),
+                        pageSize: rows,
+                        total: recordsTotal,
+                        showSizeChanger: true,
+                        pageSizeOptions: [10, 20, 50],
+                        showTotal: (total) => `Tổng số ${total} bình luận`,
+                        onChange: onPageChange
+                    }}
+                />
 
-                <div className="flex justify-content-between surface-section">
-                    <div className="flex align-items-center pl-3">Tổng số {recordsTotal} bình luận</div>
-                    <Paginator
-                        first={first}
-                        rows={rows}
-                        totalRecords={recordsTotal}
-                        rowsPerPageOptions={[10, 20, 50]}
-                        onPageChange={onPageChange}
-                    />
-                </div>
             </div>
         </div>
     );

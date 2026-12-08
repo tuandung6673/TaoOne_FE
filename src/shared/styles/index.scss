@@ -6,9 +6,11 @@
 //   4. prime-shared       – PrimeReact/layout overrides shared by admin + customer
 //   5. prime-dark-overrides – dark skin for PrimeReact components (customer only)
 //   6. customer-dark     – dark variants of the _prime-shared.scss selectors (customer only)
+//   7. antd              – shared Ant Design Table rules
 @import "./tokens";
 @import "./legacy-vars";
 @import "./base";
 @import "./prime-shared";
 @import "./prime-dark-overrides";
 @import "./customer-dark";
+@import "./antd";

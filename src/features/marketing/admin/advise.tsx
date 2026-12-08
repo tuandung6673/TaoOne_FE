@@ -1,17 +1,17 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox } from "primereact/checkbox";
-import { Column } from "primereact/column";
 import { ConfirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { OverlayPanel } from "primereact/overlaypanel";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
 import { Toast } from "primereact/toast";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AdviseForm } from "../types";
 import { marketingApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
+import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import "./advise.scss";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
@@ -58,6 +58,16 @@ function Advise() {
         });
     }, [adviseList, searchValue]);
 
+    const goToOffset = useCallback((offset: number, pageSize: number) => {
+        setRows(pageSize);
+        setFirst(offset);
+        setAdviseParams((prevParams) => ({
+            ...prevParams,
+            offSet: offset,
+            pageSize,
+        }));
+    }, []);
+
     const fetchAdviseList = useCallback(async () => {
         try {
             const queryParams = queryString.stringify(adviseParams);
@@ -66,31 +76,31 @@ function Advise() {
             const list =
                 res?.data?.data ?? res?.data ?? res ?? [];
             setRecordsTotal(res.data.recordsTotal);
+            // Xoá hết dòng của trang cuối thì lùi về trang còn dữ liệu.
+            const offset = clampOffset(adviseParams.offSet, adviseParams.pageSize, res.data.recordsTotal);
+            if (offset !== adviseParams.offSet) goToOffset(offset, adviseParams.pageSize);
             setAdviseList(Array.isArray(list) ? (list as AdviseForm[]) : []);
         } catch (err) {
             console.error(err);
             setAdviseList([]);
         }
-    }, [adviseParams]);
+    }, [adviseParams, goToOffset]);
 
     const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
         setSelectStatus(e.value);
+        // Điều kiện lọc đổi thì xem lại từ trang đầu.
+        setFirst(0);
         setAdviseParams((prevParams) => ({
             ...prevParams,
+            offSet: 0,
             status: e.value,
         }));
         op2.current?.toggle(e.originalEvent);
     }, []);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setRows(event.rows);
-        setFirst(event.first);
-        setAdviseParams((prevParams) => ({
-            ...prevParams,
-            offSet: event.first,
-            pageSize: event.rows,
-        }));
-    }, []);
+    const onPageChange = useCallback((page: number, pageSize: number) => {
+        goToOffset(pageToOffset(page, pageSize, rows), pageSize);
+    }, [rows, goToOffset]);
 
     useEffect(() => {
         fetchAdviseList();
@@ -152,6 +162,15 @@ function Advise() {
         );
     }, [toggleAdviseStatus]);
 
+    const columns: TableColumnsType<AdviseForm> = [
+        { title: "Họ và tên", dataIndex: "name", render: clampText },
+        { title: "Số điện thoại", dataIndex: "phone", render: clampText },
+        { title: "Nguồn", dataIndex: "source", render: clampText },
+        { title: "Ghi chú", dataIndex: "note", render: clampText },
+        { title: "Thời gian", render: (_, row) => submitDateTemplate(row) },
+        { title: "Đã tư vấn", render: (_, row) => showStatusTemplate(row) }
+    ];
+
     return (
         <>
             <Toast ref={toast} />
@@ -200,33 +219,20 @@ function Advise() {
 
                 <div className="card">
                     <div>
-                        <DataTable value={filteredList}>
-                            <Column field="name" header="Họ và tên" />
-                            <Column field="phone" header="Số điện thoại" />
-                            <Column field="source" header="Nguồn" />
-                            <Column field="note" header="Ghi chú" />
-                            <Column
-                                field="submitDate"
-                                header="Thời gian"
-                                body={submitDateTemplate}
-                            />
-                            <Column
-                                field="status"
-                                header="Đã tư vấn"
-                                body={showStatusTemplate}
-                            />
-                        </DataTable>
-                    </div>
-                    <div className="flex justify-content-between surface-section">
-                        <div className="flex align-items-center pl-3">
-                            Tổng số {recordsTotal} bản ghi
-                        </div>
-                        <Paginator
-                            first={first}
-                            rows={rows}
-                            totalRecords={recordsTotal}
-                            rowsPerPageOptions={[10, 20, 30]}
-                            onPageChange={onPageChange}
+                        <Table
+                            scroll={{ x: "max-content" }}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={filteredList}
+                            pagination={{
+                                current: offsetToPage(first, rows),
+                                pageSize: rows,
+                                total: recordsTotal,
+                                showSizeChanger: true,
+                                pageSizeOptions: [10, 20, 30],
+                                showTotal: (total) => `Tổng số ${total} bản ghi`,
+                                onChange: onPageChange
+                            }}
                         />
                     </div>
                 </div>

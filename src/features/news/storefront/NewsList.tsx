@@ -1,10 +1,11 @@
 import he from 'he';
-import { Paginator, PaginatorPageChangeEvent } from 'primereact/paginator';
+import { Pagination } from 'antd';
 import queryString from 'query-string';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { NewsDetail } from '../types';
 import { newsApi } from '../api';
+import { clampOffset, offsetToPage } from '../../../shared/utils/pagination';
 import './NewsList.scss';
 
 const stripHtmlAndDecode = (html: string) => {
@@ -14,11 +15,12 @@ const stripHtmlAndDecode = (html: string) => {
     return he.decode(stripped);
 };
 
+const PAGE_SIZE = 10;
+
 const NewsList = () => {
     const navigate = useNavigate();
     const [newsList, setNewsList] = useState<NewsDetail[]>([]);
     const [first, setFirst] = useState(0);
-    const [rows, setRows] = useState(10);
     const [recordsTotal, setRecordsTotal] = useState(0);
 
     useEffect(() => {
@@ -28,10 +30,11 @@ const NewsList = () => {
                     filter: '',
                     status: 1,
                     offSet: first,
-                    pageSize: rows,
+                    pageSize: PAGE_SIZE,
                 });
                 const response = await newsApi.getNewsList(queryParams);
                 setRecordsTotal(response.data.recordsTotal);
+                setFirst(clampOffset(first, PAGE_SIZE, response.data.recordsTotal));
                 setNewsList(response.data.data);
             } catch (error) {
                 console.log(error);
@@ -39,11 +42,10 @@ const NewsList = () => {
         };
 
         fetchNews();
-    }, [first, rows]);
+    }, [first]);
 
-    const onPageChange = useCallback((event: PaginatorPageChangeEvent) => {
-        setRows(event.rows);
-        setFirst(event.first);
+    const onPageChange = useCallback((page: number) => {
+        setFirst((page - 1) * PAGE_SIZE);
 
         // Scroll to top of page when page changes
         window.scrollTo({
@@ -87,12 +89,14 @@ const NewsList = () => {
                 ))}
             </div>
             <div className='paginator-container'>
-                <Paginator
-                    first={first}
-                    rows={rows}
-                    totalRecords={recordsTotal}
-                    rowsPerPageOptions={[10, 20, 30]}
-                    onPageChange={onPageChange}
+                <Pagination
+                    align="center"
+                    current={offsetToPage(first, PAGE_SIZE)}
+                    pageSize={PAGE_SIZE}
+                    total={recordsTotal}
+                    showSizeChanger={false}
+                    showLessItems
+                    onChange={onPageChange}
                 />
             </div>
         </div>

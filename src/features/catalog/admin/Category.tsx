@@ -1,15 +1,10 @@
 /* eslint-disable eqeqeq */
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
 import { Chips } from "primereact/chips";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import {
-    DataTable,
-    DataTableExpandedRows,
-    DataTableValueArray,
-} from "primereact/datatable";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
@@ -23,6 +18,7 @@ import { Category as Ctg } from "../types";
 import { useSpinner } from "../../../core/spinner/SpinnerContext";
 import { uploadImage } from "../../../core/storage/uploadImage";
 import { catalogApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./Category.scss";
 
@@ -53,9 +49,7 @@ function Category() {
     const [isChangeAvatar, setIsChangeAvatar] = useState<boolean>(false);
     const [imageUrl, setImageUrl] = useState<string>("");
     const [showImagePicker, setShowImagePicker] = useState<boolean>(false);
-    const [expandedRows, setExpandedRows] = useState<
-        DataTableExpandedRows | DataTableValueArray | undefined
-    >(undefined);
+    const [expandedKeys, setExpandedKeys] = useState<readonly React.Key[]>([]);
     const { showSpinner, hideSpinner } = useSpinner();
 
     const fetchCategoriesAndDetails = useCallback(async () => {
@@ -369,20 +363,19 @@ function Category() {
         return (
             <>
                 <div>
-                    <DataTable value={data.childs}>
-                        <Column
-                            className="w-4rem"
-                            header="#"
-                            body={(data, options) => options.rowIndex + 1}
-                        ></Column>
-                        <Column field="name" header="Loại chi tiết"></Column>
-                        <Column
-                            header="Số sản phẩm"
-                            field="product_count"
-                        ></Column>
-                        <Column field="size" header="Phiên bản"></Column>
-                        <Column body={optionsTemplate2}></Column>
-                    </DataTable>
+                    <Table
+                        scroll={{ x: "max-content" }}
+                        rowKey="id"
+                        columns={[
+                            { title: "#", render: (_, __, index) => index + 1, className: "w-4rem" },
+                            { title: "Loại chi tiết", dataIndex: "name", render: clampText },
+                            { title: "Số sản phẩm", dataIndex: "product_count", render: clampText },
+                            { title: "Phiên bản", dataIndex: "size", render: clampText },
+                            { key: "options", render: (_, row: CategoryDetail) => optionsTemplate2(row) }
+                        ]}
+                        dataSource={data.childs}
+                        pagination={false}
+                    />
                 </div>
                 <OverlayPanel ref={op2}>
                     <div
@@ -423,6 +416,16 @@ function Category() {
         setImage(new File([], selectedImageUrl));
     }, []);
 
+    const columns: TableColumnsType<CombinedCategory> = [
+        { title: "Hình ảnh", render: (_, row) => imageBodyTemplate(row) },
+        { title: "Mã", dataIndex: "code", render: clampText },
+        { title: "Tên", dataIndex: "name", render: clampText },
+        { title: "STT", dataIndex: "order", render: clampText },
+        { title: "Trạng thái", render: (_, row) => statusTemplate(row) },
+        { title: "HT Trang chủ", render: (_, row) => showHomeTemplate(row) },
+        { key: "options", render: (_, row) => optionsTemplate(row) }
+    ];
+
     return (
         <>
             <Toast ref={toast} />
@@ -450,37 +453,20 @@ function Category() {
                 </div>
                 <div className="card">
                     <div>
-                        <DataTable
-                            value={combinedData}
-                            expandedRows={expandedRows}
-                            onRowToggle={(e) => setExpandedRows(e.data)}
-                            rowExpansionTemplate={rowExpansionTemplate}
-                            dataKey="id"
-                        >
-                            <Column
-                                expander={allowExpansion}
-                                style={{ width: "5rem" }}
-                            />
-                            <Column
-                                field="img"
-                                header="Hình ảnh"
-                                body={imageBodyTemplate}
-                            ></Column>
-                            <Column field="code" header="Mã"></Column>
-                            <Column field="name" header="Tên"></Column>
-                            <Column field="order" header="STT"></Column>
-                            <Column
-                                field="status"
-                                header="Trạng thái"
-                                body={statusTemplate}
-                            ></Column>
-                            <Column
-                                field="is_show_home"
-                                header="HT Trang chủ"
-                                body={showHomeTemplate}
-                            ></Column>
-                            <Column body={optionsTemplate}></Column>
-                        </DataTable>
+                        <Table
+                            scroll={{ x: "max-content" }}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={combinedData}
+                            pagination={false}
+                            expandable={{
+                                expandedRowKeys: expandedKeys,
+                                onExpandedRowsChange: setExpandedKeys,
+                                expandedRowRender: rowExpansionTemplate,
+                                rowExpandable: allowExpansion,
+                                columnWidth: "5rem"
+                            }}
+                        />
                     </div>
                 </div>
             </div>

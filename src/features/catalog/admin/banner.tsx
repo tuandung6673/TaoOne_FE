@@ -1,9 +1,8 @@
+import { Table, TableColumnsType } from "antd";
 import { BreadCrumb } from "primereact/breadcrumb";
 import { Button } from "primereact/button";
 import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
 import { OverlayPanel } from "primereact/overlaypanel";
@@ -14,8 +13,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ROLE } from "../../../core/routing/routes";
 import { BannerDetail, DropdownInterface } from "../types";
 import { catalogApi } from "../api";
+import { clampText } from "../../../shared/ui/clampText";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import "./banner.scss";
+// PHÂN TRANG (đang tắt): muốn bật thì bỏ comment tất cả các đoạn có chữ "PHÂN TRANG".
+// import { Pagination } from "antd";
+// import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 
 const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Banner" }];
@@ -31,9 +34,14 @@ function Banner() {
     const [imageUrl, setImageUrl] = useState<string>("");
     const [slideParams, setSlideParams] = useState({
         screen: "",
-        rules: (window.location.pathname).includes(ROLE.admin) ? 'admin' : null
+        rules: (window.location.pathname).includes(ROLE.admin) ? 'admin' : null,
+        // PHÂN TRANG
+        // offSet: 0,
+        // pageSize: 10,
     });
     const [slideList, setSlideList] = useState<BannerDetail[]>([]);
+    // PHÂN TRANG
+    // const [recordsTotal, setRecordsTotal] = useState(0);
     const [selectCtg, setSelectCtg] = useState<string | null>(null);
     const [selectedId, setSelectedId] = useState<string>();
     const [showImagePicker, setShowImagePicker] = useState<boolean>(false);
@@ -47,6 +55,10 @@ function Banner() {
             const queryParams = queryString.stringify(params);
             const response = await catalogApi.getSlideList(queryParams);
             setSlideList(response.data.data);
+            // PHÂN TRANG
+            // setRecordsTotal(response.data.recordsTotal);
+            // const offSet = clampOffset(params.offSet, params.pageSize, response.data.recordsTotal);
+            // if (offSet !== params.offSet) setSlideParams((prevParams) => ({ ...prevParams, offSet }));
         } catch (err) {
             console.error(err);
         }
@@ -111,9 +123,20 @@ function Banner() {
         setSlideParams((prevParams) => ({
             ...prevParams,
             screen: e.value ? e.value : "",
+            // PHÂN TRANG
+            // offSet: 0,
         }));
         op2.current?.toggle(e.originalEvent);
     }, []);
+
+    // PHÂN TRANG
+    // const onPageChange = useCallback((page: number, pageSize: number) => {
+    //     setSlideParams((prevParams) => ({
+    //         ...prevParams,
+    //         offSet: pageToOffset(page, pageSize, prevParams.pageSize),
+    //         pageSize,
+    //     }));
+    // }, []);
 
     const deleteSlide = useCallback(async () => {
         try {
@@ -246,6 +269,14 @@ function Banner() {
         setImage(new File([], selectedImageUrl));
     }, []);
 
+    const columns: TableColumnsType<BannerDetail> = [
+        { title: "Hình ảnh", render: (_, row) => imageBodyTemplate(row) },
+        { title: "Màn hình", dataIndex: "screen", render: clampText },
+        { title: "Tên", dataIndex: "name", render: clampText },
+        { title: "Hiển thị", render: (_, row) => showHomeTemplate(row) },
+        { key: "options", render: (_, row) => optionsTemplate(row) }
+    ];
+
     return (
         <>
             <Toast ref={toast} />
@@ -296,34 +327,26 @@ function Banner() {
                 </div>
                 <div className="card">
                     <div>
-                        <DataTable value={slideList}>
-                            <Column
-                                field="img"
-                                header="Hình ảnh"
-                                body={imageBodyTemplate}
-                            ></Column>
-                            <Column field="screen" header="Màn hình"></Column>
-                            <Column field="name" header="Tên"></Column>
-                            <Column
-                                field="status"
-                                header="Hiển thị"
-                                body={showHomeTemplate}
-                            ></Column>
-                            <Column body={optionsTemplate}></Column>
-                        </DataTable>
-                    </div>
-                    {/* <div className="flex justify-content-between surface-section">
-                        <div className="flex align-items-center pl-3">
-                            Tổng số {recordsTotal} bản ghi
-                        </div>
-                        <Paginator
-                            first={first}
-                            rows={rows}
-                            totalRecords={recordsTotal}
-                            rowsPerPageOptions={[10, 20, 30]}
-                            onPageChange={onPageChange}
+                        <Table
+                            scroll={{ x: "max-content" }}
+                            rowKey="id"
+                            columns={columns}
+                            dataSource={slideList}
+                            pagination={false}
                         />
-                    </div> */}
+                    </div>
+                    {/* PHÂN TRANG */}
+                    {/* <Pagination
+                        className="mt-3"
+                        align="end"
+                        current={offsetToPage(slideParams.offSet, slideParams.pageSize)}
+                        pageSize={slideParams.pageSize}
+                        total={recordsTotal}
+                        showSizeChanger
+                        pageSizeOptions={[10, 20, 30]}
+                        showTotal={(total) => `Tổng số ${total} bản ghi`}
+                        onChange={onPageChange}
+                    /> */}
                 </div>
             </div>
             <OverlayPanel ref={op}>

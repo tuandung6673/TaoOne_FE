@@ -1,9 +1,10 @@
 import moment from "moment";
-import { Paginator, PaginatorPageChangeEvent } from "primereact/paginator";
+import { Pagination } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { OrderProductItem, PaymentForm } from "../types";
 import { salesApi } from "../api";
 import { formatNumber } from "../../../shared/utils/format";
+import { clampOffset, offsetToPage } from "../../../shared/utils/pagination";
 import "./PurchaseHistory.scss";
 
 const ORDER_STATUS_LABELS: Record<number, string> = {
@@ -37,7 +38,9 @@ function PurchaseHistory() {
             const res = await salesApi.getOrderHistory(`offSet=${first}&pageSize=${PAGE_SIZE}`);
             const data = res?.data?.data ?? res?.data ?? res ?? [];
             setOrders(Array.isArray(data) ? data : []);
-            setRecordsTotal(res?.data?.recordsTotal ?? 0);
+            const total = res?.data?.recordsTotal ?? 0;
+            setRecordsTotal(total);
+            setFirst(clampOffset(first, PAGE_SIZE, total));
         } catch (error) {
             console.error(error);
             setOrders([]);
@@ -50,8 +53,8 @@ function PurchaseHistory() {
         fetchOrders();
     }, [fetchOrders]);
 
-    const onPageChange = (event: PaginatorPageChangeEvent) => {
-        setFirst(event.first);
+    const onPageChange = (page: number) => {
+        setFirst((page - 1) * PAGE_SIZE);
     };
 
     if (!loading && orders.length === 0) {
@@ -108,11 +111,14 @@ function PurchaseHistory() {
             )}
 
             {recordsTotal > PAGE_SIZE && (
-                <Paginator
-                    first={first}
-                    rows={PAGE_SIZE}
-                    totalRecords={recordsTotal}
-                    onPageChange={onPageChange}
+                <Pagination
+                    align="center"
+                    current={offsetToPage(first, PAGE_SIZE)}
+                    pageSize={PAGE_SIZE}
+                    total={recordsTotal}
+                    showSizeChanger={false}
+                    showLessItems
+                    onChange={onPageChange}
                 />
             )}
         </div>

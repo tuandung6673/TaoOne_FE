@@ -1,3 +1,4 @@
+import { IdcardOutlined } from "@ant-design/icons";
 import { useAuth } from "../../../core/auth/useAuth";
 
 function AccountOverview() {
@@ -5,7 +6,7 @@ function AccountOverview() {
 
     return (
         <div className="account-placeholder">
-            <i className="pi pi-id-card"></i>
+            <IdcardOutlined />
             <h2>Xin chào, {username}</h2>
             <p>Chọn một chức năng ở menu bên trái để tiếp tục.</p>
         </div>

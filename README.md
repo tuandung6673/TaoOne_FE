@@ -54,10 +54,12 @@ Không import trực tiếp. Màn hình khai báo thứ nó cần qua props, và
 
 ### Thư viện UI
 
-Dự án đang chuyển dần từ PrimeReact sang Ant Design v5. Bảng và phân trang đã dùng antd; các thành phần còn lại (nút, form, hộp thoại, toast...) vẫn là PrimeReact.
+Giao diện dùng Ant Design v5 và `@ant-design/icons`; PrimeReact và primeicons đã được gỡ (ESLint cấm import lại). Lớp tiện ích CSS vẫn là primeflex. Lịch sử chuyển đổi: `docs/PRIME_REMOVAL_PLAN.md`.
 
 - Màu và cỡ chữ của antd khai báo ở `src/app/theme.ts`. Mã màu được chép từ `shared/styles/_tokens.scss`, đổi thì đổi cả hai nơi.
+- Biến CSS `--primary-color`, `--surface-*`, `--text-color`... và font Inter nằm ở `shared/styles/_theme-vars.scss` (giữ lại từ theme cũ vì primeflex cần).
 - Màn hình mới có bảng hoặc phân trang thì dùng `Table`, `Pagination` của antd.
+- Thông báo dùng `useToast`, hộp xác nhận dùng `useConfirm` (`src/shared/ui/`).
 - Backend dùng `offSet`, antd dùng số trang: quy đổi bằng `shared/utils/pagination.ts`.
   - `pageToOffset`: đổi số dòng mỗi trang thì quay về đầu danh sách.
   - `clampOffset`: gọi sau khi tải dữ liệu, để lùi về trang cuối khi trang đang xem không còn dòng nào.

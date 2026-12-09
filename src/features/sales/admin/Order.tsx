@@ -1,21 +1,20 @@
 import moment from "moment";
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputText } from "primereact/inputtext";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
+import { Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { OrderProductItem, PaymentForm } from "../types";
 import { salesApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import { DeleteOutlined, InfoCircleOutlined } from "@ant-design/icons";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import FilterPopover from "../../../shared/ui/FilterPopover";
+import RowActionMenu from "../../../shared/ui/RowActionMenu";
+import SearchBox from "../../../shared/ui/SearchBox";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Order.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Đơn hàng" }];
 
 const STATUS_OPTIONS = [
@@ -35,6 +34,9 @@ const ORDER_STATUS_LABELS: Record<number, string> = {
     4: "Hủy",
 };
 
+// Các trạng thái chọn được trong menu thao tác của một đơn.
+const NEXT_STATUSES = [1, 2, 3, 4];
+
 const PAYMENT_METHOD_LABELS: Record<number, string> = {
     0: "Chuyển khoản ngân hàng",
     1: "Kiểm tra thanh toán",
@@ -43,10 +45,9 @@ const PAYMENT_METHOD_LABELS: Record<number, string> = {
 
 function Order() {
     const [selectStatus, setSelectStatus] = useState<number | null>(null);
-    const op2 = useRef<OverlayPanel>(null);
-    const op = useRef<OverlayPanel>(null);
-    const toast = useRef<Toast>(null);
-    const [selectedId, setSelectedId] = useState<string>();
+    const [filterOpen, setFilterOpen] = useState(false);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
     const [searchValue, setSearchValue] = useState("");
     const [orderList, setOrderList] = useState<PaymentForm[]>([]);
     const [orderParams, setOrderParams] = useState({
@@ -92,16 +93,16 @@ function Order() {
         fetchOrder(orderParams);
     }, [orderParams, fetchOrder]);
 
-    const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
-        setSelectStatus(e.value);
+    const changeCtgHanlder = useCallback((value: number) => {
+        setSelectStatus(value);
         // Điều kiện lọc đổi thì xem lại từ trang đầu.
         setFirst(0);
         setOrderParams((prevParams) => ({
             ...prevParams,
             offSet: 0,
-            status: e.value ? e.value : "0",
+            status: (value ? value : "0") as number,
         }));
-        op2.current?.toggle(e.originalEvent);
+        setFilterOpen(false);
     }, []);
 
     const searchHandler = useCallback(() => {
@@ -113,12 +114,6 @@ function Order() {
             filter: searchValue,
         }));
     }, [searchValue]);
-
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
 
     const statusTemplate = useCallback((product: PaymentForm) => {
         const label = product.status !== undefined ? ORDER_STATUS_LABELS[product.status] : undefined;
@@ -135,29 +130,17 @@ function Order() {
         return moment(product.date).format("DD/MM/YYYY");
     }, []);
 
-    const optionsTemplate = useCallback((rowData: PaymentForm) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op.current?.toggle(e);
-                setSelectedId(rowData.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
     const priceFormatTemplate = useCallback((value: number) => (
         <span className="total-bill ">
             {value.toLocaleString("vi-VN")}
         </span>
     ), []);
 
-    const acceptDeleteOrder = useCallback(async () => {
+    const acceptDeleteOrder = useCallback(async (id?: string) => {
         try {
-            const deleteCtg = await salesApi.deletePayment(selectedId || "");
+            const deleteCtg = await salesApi.deletePayment(id || "");
             if (deleteCtg.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thông báo",
                     detail: "Xóa bản ghi thành công !",
@@ -165,7 +148,7 @@ function Order() {
                 });
                 fetchOrder(orderParams);
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: deleteCtg.message || "Không thành công !",
@@ -173,36 +156,36 @@ function Order() {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedId, orderParams, fetchOrder]);
+    }, [toast, fetchOrder, orderParams]);
 
-    const confirmDelete = useCallback(() => {
+    const confirmDelete = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: acceptDeleteOrder,
+            accept: () => acceptDeleteOrder(id),
         });
-    }, [acceptDeleteOrder]);
+    }, [acceptDeleteOrder, confirmDialog]);
 
-    const changeOrderStatus = useCallback(async (newStatus: number) => {
+    const changeOrderStatus = useCallback(async (id: string | undefined, newStatus: number) => {
         const data = {
-            id: selectedId,
+            id,
             status: newStatus,
         };
         try {
             const response = await salesApi.updatePaymentStatus(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: "Cập nhật trạng thái thành công !",
@@ -212,7 +195,7 @@ function Order() {
         } catch (error) {
             console.log(error);
         }
-    }, [selectedId, orderParams, fetchOrder]);
+    }, [toast, fetchOrder, orderParams]);
 
     const imageBodyTemplate = useCallback((product: OrderProductItem) => (
         <img
@@ -255,16 +238,31 @@ function Order() {
         { title: "Thanh toán", render: (_, row) => clampText(methodTemplate(row)), width: 200 },
         { title: "Ghi chú", dataIndex: "note", render: clampText, width: 320 },
         { title: "Trạng thái", render: (_, row) => statusTemplate(row), width: 140, fixed: "right" },
-        { key: "options", render: (_, row) => optionsTemplate(row), width: 60, fixed: "right" }
+        {
+            key: "options",
+            width: 60,
+            fixed: "right",
+            render: (_, row) => (
+                <RowActionMenu
+                    actions={[
+                        ...NEXT_STATUSES.map((status) => ({
+                            key: status,
+                            icon: <i style={{ color: "#007bff" }}>{status}</i>,
+                            label: ORDER_STATUS_LABELS[status],
+                            onClick: () => changeOrderStatus(row.id, status)
+                        })),
+                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDelete(row.id) }
+                    ]}
+                />
+            )
+        }
     ];
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="order-wrapper">
                 <div className="header">
-                    <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
@@ -273,41 +271,22 @@ function Order() {
                             </div>
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
-                            <div className="search-btn flex">
-                                <InputText
-                                    placeholder="Nhập SĐT hoặc Tên KH"
-                                    value={searchValue}
-                                    onKeyDown={handleKeyDown}
-                                    onChange={(e) =>
-                                        setSearchValue(e.target.value)
-                                    }
+                            <SearchBox
+                                placeholder="Nhập SĐT hoặc Tên KH"
+                                value={searchValue}
+                                onChange={setSearchValue}
+                                onSearch={searchHandler}
+                            />
+                            <FilterPopover open={filterOpen} onOpenChange={setFilterOpen}>
+                                <div className="pb-1">Trạng thái</div>
+                                <Select
+                                    value={selectStatus ?? undefined}
+                                    onChange={changeCtgHanlder}
+                                    options={STATUS_OPTIONS}
+                                    placeholder="Lựa chọn"
+                                    className="w-full"
                                 />
-                                <Button
-                                    onClick={searchHandler}
-                                    icon="pi pi-search"
-                                />
-                            </div>
-                            <div
-                                className="filter-btn"
-                                onClick={(e) => op2.current?.toggle(e)}
-                            >
-                                <Button label="Bộ lọc" icon="pi pi-sliders-h" />
-                                <OverlayPanel ref={op2}>
-                                    <div
-                                        className="search_advance"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="pb-1">Trạng thái</div>
-                                        <Dropdown
-                                            value={selectStatus}
-                                            onChange={changeCtgHanlder}
-                                            options={STATUS_OPTIONS}
-                                            placeholder="Lựa chọn"
-                                            className="w-full"
-                                        />
-                                    </div>
-                                </OverlayPanel>
-                            </div>
+                            </FilterPopover>
                         </div>
                     </div>
                 </div>
@@ -336,50 +315,6 @@ function Order() {
                         }}
                     />
                 </div>
-                <OverlayPanel ref={op}>
-                    <div
-                        className="sort_option"
-                        onClick={() => changeOrderStatus(1)}
-                    >
-                        <span className="mr-2">
-                            <i style={{ color: "#007bff" }}>1</i>
-                        </span>
-                        Đã xác nhận
-                    </div>
-                    <div
-                        className="sort_option"
-                        onClick={() => changeOrderStatus(2)}
-                    >
-                        <span className="mr-2">
-                            <i style={{ color: "#007bff" }}>2</i>
-                        </span>
-                        Hoàn thành
-                    </div>
-                    <div
-                        className="sort_option"
-                        onClick={() => changeOrderStatus(3)}
-                    >
-                        <span className="mr-2">
-                            <i style={{ color: "#007bff" }}>3</i>
-                        </span>
-                        Trả lại
-                    </div>
-                    <div
-                        className="sort_option"
-                        onClick={() => changeOrderStatus(4)}
-                    >
-                        <span className="mr-2">
-                            <i style={{ color: "#007bff" }}>4</i>
-                        </span>
-                        Hủy
-                    </div>
-                    <div className="sort_option" onClick={confirmDelete}>
-                        <span className="mr-2">
-                            <i className="pi pi-trash text-red-500"></i>
-                        </span>
-                        Xóa
-                    </div>
-                </OverlayPanel>
             </div>
         </>
     );

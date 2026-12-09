@@ -1,3 +1,4 @@
+import { ShoppingOutlined } from "@ant-design/icons";
 import moment from "moment";
 import { Pagination } from "antd";
 import { useCallback, useEffect, useState } from "react";
@@ -60,7 +61,7 @@ function PurchaseHistory() {
     if (!loading && orders.length === 0) {
         return (
             <div className="account-placeholder">
-                <i className="pi pi-shopping-bag"></i>
+                <ShoppingOutlined />
                 <h2>Chưa có đơn hàng nào</h2>
                 <p>Đơn hàng bạn đặt khi đã đăng nhập sẽ hiển thị tại đây.</p>
             </div>

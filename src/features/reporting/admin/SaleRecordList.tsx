@@ -1,7 +1,4 @@
 import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { InputText } from "primereact/inputtext";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { SaleRecord } from "../types";
@@ -9,9 +6,10 @@ import { reportingApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import SearchBox from "../../../shared/ui/SearchBox";
 import "./SaleRecordList.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Đơn hàng Online" }];
 
 const formatAmount = (value: number | null) => (value == null ? "" : formatCurrency(value));
@@ -56,12 +54,6 @@ function SaleRecordList() {
         setPhone(phoneInput.trim());
     }, [phoneInput]);
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
-
     const onPageChange = useCallback((page: number, pageSize: number) => {
         setFirst(pageToOffset(page, pageSize, rows));
         setRows(pageSize);
@@ -104,25 +96,19 @@ function SaleRecordList() {
     return (
         <div className="wrapper sale-record-admin">
             <div className="header">
-                <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                 <div className="grid">
                     <div className="col-6 header-left flex">
                         <div className="empty"></div>
                         <div className="main-title flex align-items-center ml-2">Đơn hàng Online</div>
                     </div>
                     <div className="col-6 header-right flex align-items-center justify-content-end">
-                        <div className="search-btn flex">
-                            <InputText
-                                placeholder="Nhập số điện thoại tìm kiếm"
-                                value={phoneInput}
-                                onKeyDown={handleKeyDown}
-                                onChange={(e) => setPhoneInput(e.target.value)}
-                            />
-                            <Button
-                                onClick={searchHandler}
-                                icon="pi pi-search"
-                            />
-                        </div>
+                        <SearchBox
+                            placeholder="Nhập số điện thoại tìm kiếm"
+                            value={phoneInput}
+                            onChange={setPhoneInput}
+                            onSearch={searchHandler}
+                        />
                     </div>
                 </div>
             </div>

@@ -1,6 +1,11 @@
 // Base text/background so customer content not explicitly styled per-component
 // still follows the active theme (falls back to today's implicit black-on-white
 // in light mode, since --text-primary/--bg-base equal today's defaults).
+// Trước đây do theme PrimeReact đặt (`* { box-sizing: border-box }`); bố cục primeflex và các màn hình cũ dựa vào đó.
+* {
+    box-sizing: border-box;
+}
+
 body {
     background: var(--bg-base);
     color: var(--text-primary);

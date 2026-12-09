@@ -1,37 +1,17 @@
-import { addLocale } from "primereact/api";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Calendar } from "primereact/calendar";
-import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { InputText } from "primereact/inputtext";
-import { MultiSelect } from "primereact/multiselect";
-import { RadioButton } from "primereact/radiobutton";
-import { Toast } from "primereact/toast";
+import { CalendarOutlined } from "@ant-design/icons";
+import { Button, Checkbox, DatePicker, Input, Radio } from "antd";
+import dayjs, { Dayjs } from "dayjs";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { VoucherModel } from "../types";
 import { salesApi } from "../api";
 import { formatDateParam } from "../../../shared/utils/format";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import MultiSelect from "../../../shared/ui/MultiSelect";
+import { intKeyFilter } from "../../../shared/utils/intKeyFilter";
 import "./VoucherDetail.scss";
-
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
-
-addLocale("vi", {
-    monthNames: [
-        "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
-        "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
-    ],
-    monthNamesShort: [
-        "Th1", "Th2", "Th3", "Th4", "Th5", "Th6",
-        "Th7", "Th8", "Th9", "Th10", "Th11", "Th12"
-    ],
-    dayNames: ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"],
-    dayNamesShort: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-    dayNamesMin: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-    today: "Hôm nay",
-    clear: "Xóa"
-});
 
 // Danh mục sản phẩm thuộc catalog, được `app` truyền vào.
 interface ScopeCategory {
@@ -53,7 +33,7 @@ interface Props {
 function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
     const navigate = useNavigate();
     const { voucherId } = useParams<{ voucherId?: string }>();
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
 
     const breadcrumbItems = [{ label: "Voucher" }, { label: !!voucherId ? "Chỉnh sửa" : "Thêm mới" }];
 
@@ -111,14 +91,14 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể tải thông tin voucher",
                 life: 2000
             });
         }
-    }, [fetchCategoryDetails]);
+    }, [fetchCategoryDetails, toast]);
 
     useEffect(() => {
         const init = async () => {
@@ -131,7 +111,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement> | CheckboxChangeEvent) => {
+    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
         const { name, checked, value } = e.target;
         setFormData((prev) => ({
             ...prev,
@@ -177,7 +157,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
 
     const handleSubmit = useCallback(async () => {
         if (!formData.code.trim() || !formData.name.trim()) {
-            toast.current?.show({
+            toast.show({
                 severity: "warn",
                 summary: "Thiếu thông tin",
                 detail: "Vui lòng nhập Code và Tên voucher",
@@ -187,7 +167,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
         }
 
         if (!dateRange || !dateRange[0] || !dateRange[1]) {
-            toast.current?.show({
+            toast.show({
                 severity: "warn",
                 summary: "Thiếu thông tin",
                 detail: "Vui lòng chọn thời gian hiệu lực",
@@ -218,7 +198,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
         try {
             const response = await salesApi.postVoucher(data);
             if (response?.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: "Lưu voucher thành công",
@@ -229,28 +209,27 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 throw new Error("save failed");
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể lưu voucher. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [formData, dateRange, selectedCategoryIds, selectedDetailsMap, voucherId, navigate]);
+    }, [formData, dateRange, selectedCategoryIds, voucherId, toast, selectedDetailsMap, navigate]);
 
     return (
         <div className="detail-wrapper voucher-detail-admin">
-            <Toast ref={toast} />
             <div className="header">
-                <BreadCrumb model={breadcrumbItems} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={breadcrumbItems} />
                 <div className="header-main flex justify-content-between align-items-center">
                     {/* <div className="header-left main-title">{!!voucherId ? "Chỉnh sửa voucher" : "Thêm mới voucher"}</div> */}
                     <div className="flex">
                         <div className="cancel-btn mr-2">
-                            <Button label="Hủy" className="p-button-outlined" style={{ height: "40px" }} onClick={handleBack} />
+                            <Button onClick={handleBack}>Hủy</Button>
                         </div>
                         <div className="save-btn">
-                            <Button label="Lưu" style={{ height: "40px" }} onClick={handleSubmit} />
+                            <Button type="primary" onClick={handleSubmit}>Lưu</Button>
                         </div>
                     </div>
                 </div>
@@ -261,7 +240,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 <div className="grid">
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Code</label>
-                        <InputText
+                        <Input
                             name="code"
                             className="w-full"
                             value={formData.code}
@@ -270,7 +249,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                     </div>
                     <div className="col-12 md:col-8">
                         <label className="voucher-label">Tên voucher</label>
-                        <InputText
+                        <Input
                             name="name"
                             className="w-full"
                             value={formData.name}
@@ -281,26 +260,22 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                     <div className="col-12">
                         <label className="voucher-label">Loại giảm giá</label>
                         <div className="flex gap-4 mt-2">
-                            <div className="flex align-items-center">
-                                <RadioButton
-                                    inputId="discount_percent"
-                                    name="discount_type"
-                                    value="percent"
-                                    checked={formData.discount_type === "percent"}
-                                    onChange={(e) => setFormData((prev) => ({ ...prev, discount_type: e.value }))}
-                                />
-                                <label htmlFor="discount_percent" className="ml-2">Giảm theo %</label>
-                            </div>
-                            <div className="flex align-items-center">
-                                <RadioButton
-                                    inputId="discount_amount"
-                                    name="discount_type"
-                                    value="amount"
-                                    checked={formData.discount_type === "amount"}
-                                    onChange={(e) => setFormData((prev) => ({ ...prev, discount_type: e.value }))}
-                                />
-                                <label htmlFor="discount_amount" className="ml-2">Giảm theo số tiền</label>
-                            </div>
+                            <Radio
+                                id="discount_percent"
+                                name="discount_type"
+                                checked={formData.discount_type === "percent"}
+                                onChange={() => setFormData((prev) => ({ ...prev, discount_type: "percent" }))}
+                            >
+                                Giảm theo %
+                            </Radio>
+                            <Radio
+                                id="discount_amount"
+                                name="discount_type"
+                                checked={formData.discount_type === "amount"}
+                                onChange={() => setFormData((prev) => ({ ...prev, discount_type: "amount" }))}
+                            >
+                                Giảm theo số tiền
+                            </Radio>
                         </div>
                     </div>
 
@@ -308,9 +283,9 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                         <label className="voucher-label">
                             {formData.discount_type === "percent" ? "Giá trị giảm (%)" : "Giá trị giảm (VNĐ)"}
                         </label>
-                        <InputText
+                        <Input
                             name="discount_value"
-                            keyfilter="int"
+                            {...intKeyFilter}
                             className="w-full"
                             value={String(formData.discount_value)}
                             onChange={(e) =>
@@ -322,8 +297,8 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                     {formData.discount_type === "percent" && (
                         <div className="col-12 md:col-4">
                             <label className="voucher-label">Giảm tối đa (VNĐ)</label>
-                            <InputText
-                                keyfilter="int"
+                            <Input
+                                {...intKeyFilter}
                                 className="w-full"
                                 value={formData.max_discount_amount != null ? String(formData.max_discount_amount) : ""}
                                 onChange={(e) =>
@@ -339,8 +314,8 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giá trị đơn tối thiểu (VNĐ)</label>
-                        <InputText
-                            keyfilter="int"
+                        <Input
+                            {...intKeyFilter}
                             className="w-full"
                             value={formData.min_order_amount != null ? String(formData.min_order_amount) : ""}
                             onChange={(e) =>
@@ -355,22 +330,25 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Thời gian hiệu lực</label>
-                        <Calendar
-                            className="w-full"
-                            value={dateRange as Date[] | null}
-                            onChange={(e) => setDateRange(e.value as (Date | null)[])}
-                            selectionMode="range"
-                            readOnlyInput
-                            dateFormat="dd/mm/yy"
-                            locale="vi"
-                            showIcon
+                        <DatePicker.RangePicker
+                            className="app-picker w-full"
+                            value={dateRange?.[0] && dateRange[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
+                            onChange={(values) =>
+                                setDateRange(values ? values.map((value) => (value as Dayjs).startOf("day").toDate()) : null)
+                            }
+                            format="DD/MM/YYYY"
+                            separator="-"
+                            placeholder={["", ""]}
+                            inputReadOnly
+                            allowClear={false}
+                            suffixIcon={<CalendarOutlined />}
                         />
                     </div>
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giới hạn tổng lượt dùng</label>
-                        <InputText
-                            keyfilter="int"
+                        <Input
+                            {...intKeyFilter}
                             className="w-full"
                             value={formData.usage_limit != null ? String(formData.usage_limit) : ""}
                             onChange={(e) =>
@@ -385,8 +363,8 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giới hạn lượt dùng/khách (SĐT)</label>
-                        <InputText
-                            keyfilter="int"
+                        <Input
+                            {...intKeyFilter}
                             className="w-full"
                             value={formData.usage_limit_per_user != null ? String(formData.usage_limit_per_user) : ""}
                             onChange={(e) =>
@@ -400,15 +378,14 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                     </div>
 
                     <div className="col-12 md:col-4 flex align-items-end">
-                        <div className="flex align-items-center">
-                            <Checkbox
-                                inputId="status"
-                                name="status"
-                                onChange={handleChange}
-                                checked={formData.status === 1}
-                            />
-                            <label htmlFor="status" className="ml-2">Kích hoạt voucher</label>
-                        </div>
+                        <Checkbox
+                            id="status"
+                            name="status"
+                            onChange={handleChange}
+                            checked={formData.status === 1}
+                        >
+                            Kích hoạt voucher
+                        </Checkbox>
                     </div>
                 </div>
             </div>
@@ -416,26 +393,22 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
             <div className="card voucher-form-card">
                 <div className="voucher-section-title">B. Phạm vi áp dụng</div>
                 <div className="flex gap-4 mb-3">
-                    <div className="flex align-items-center">
-                        <RadioButton
-                            inputId="scope_all"
-                            name="apply_scope"
-                            value="all"
-                            checked={formData.apply_scope === "all"}
-                            onChange={(e) => setFormData((prev) => ({ ...prev, apply_scope: e.value }))}
-                        />
-                        <label htmlFor="scope_all" className="ml-2">Áp dụng toàn bộ sản phẩm</label>
-                    </div>
-                    <div className="flex align-items-center">
-                        <RadioButton
-                            inputId="scope_category"
-                            name="apply_scope"
-                            value="category"
-                            checked={formData.apply_scope === "category"}
-                            onChange={(e) => setFormData((prev) => ({ ...prev, apply_scope: e.value }))}
-                        />
-                        <label htmlFor="scope_category" className="ml-2">Áp dụng theo danh mục</label>
-                    </div>
+                    <Radio
+                        id="scope_all"
+                        name="apply_scope"
+                        checked={formData.apply_scope === "all"}
+                        onChange={() => setFormData((prev) => ({ ...prev, apply_scope: "all" }))}
+                    >
+                        Áp dụng toàn bộ sản phẩm
+                    </Radio>
+                    <Radio
+                        id="scope_category"
+                        name="apply_scope"
+                        checked={formData.apply_scope === "category"}
+                        onChange={() => setFormData((prev) => ({ ...prev, apply_scope: "category" }))}
+                    >
+                        Áp dụng theo danh mục
+                    </Radio>
                 </div>
 
                 {formData.apply_scope === "category" && (
@@ -444,12 +417,9 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                         <MultiSelect
                             className="w-full mb-3"
                             value={selectedCategoryIds}
-                            options={categoryOptions}
-                            optionLabel="name"
-                            optionValue="id"
-                            onChange={(e) => handleCategorySelectChange(e.value)}
+                            options={categoryOptions.map((category) => ({ label: category.name, value: category.id || "" }))}
+                            onChange={handleCategorySelectChange}
                             placeholder="Chọn danh mục"
-                            display="chip"
                         />
 
                         {selectedCategoryIds.map((catId) => {
@@ -463,27 +433,25 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                                     <div className="voucher-category-block-title">{category?.name ?? catId}</div>
                                     <div className="flex align-items-center mb-2">
                                         <Checkbox
-                                            inputId={`apply-all-${catId}`}
+                                            id={`apply-all-${catId}`}
                                             checked={applyAll}
-                                            onChange={(e) => toggleApplyAll(catId, !!e.checked)}
-                                        />
-                                        <label htmlFor={`apply-all-${catId}`} className="ml-2">
+                                            onChange={(e) => toggleApplyAll(catId, e.target.checked)}
+                                        >
                                             Áp dụng tất cả
-                                        </label>
+                                        </Checkbox>
                                     </div>
                                     <div className="voucher-category-detail-list">
                                         {details.map((detail) => (
                                             <div className="flex align-items-center" key={detail.id}>
                                                 <Checkbox
-                                                    inputId={`detail-${detail.id}`}
+                                                    id={`detail-${detail.id}`}
                                                     checked={selectedDetails.includes(detail.id)}
                                                     onChange={(e) =>
-                                                        toggleDetailChecked(catId, detail.id, !!e.checked)
+                                                        toggleDetailChecked(catId, detail.id, e.target.checked)
                                                     }
-                                                />
-                                                <label htmlFor={`detail-${detail.id}`} className="ml-2">
+                                                >
                                                     {detail.name}
-                                                </label>
+                                                </Checkbox>
                                             </div>
                                         ))}
                                         {details.length === 0 && (

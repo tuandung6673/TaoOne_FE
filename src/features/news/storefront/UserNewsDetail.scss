@@ -24,24 +24,23 @@
 }
 
 .header {
-    .p-breadcrumb {
+    .ant-breadcrumb {
         width: 100%;
         overflow: hidden;
 
-        .p-breadcrumb-list {
+        ol {
             flex-wrap: nowrap;
             overflow: hidden;
-
-            li {
-                min-width: 0; // allow flex children to shrink for ellipsis
-                span {
-                    line-height: 20px;
-                }
-            }
         }
 
-        .p-menuitem-text {
+        li {
+            min-width: 0; // allow flex children to shrink for ellipsis
+        }
+
+        .ant-breadcrumb-link {
             display: inline-block;
+            vertical-align: top;
+            line-height: 20px;
             max-width: 40vw;
             white-space: nowrap;
             overflow: hidden;
@@ -50,10 +49,8 @@
     }
 
     @media (max-width: 768px) {
-        .p-breadcrumb {
-            .p-menuitem-text {
-                max-width: 55vw;
-            }
+        .ant-breadcrumb .ant-breadcrumb-link {
+            max-width: 55vw;
         }
     }
 }

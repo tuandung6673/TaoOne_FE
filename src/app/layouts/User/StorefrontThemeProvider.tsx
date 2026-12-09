@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { ConfigProvider } from "antd";
+import { App as AntApp, ConfigProvider } from "antd";
 import { useTheme } from "../../../core/theme/ThemeContext";
 import { storefrontThemes } from "../../theme";
 
@@ -7,7 +7,12 @@ import { storefrontThemes } from "../../theme";
 function StorefrontThemeProvider({ children }: { children: ReactNode }) {
     const { theme } = useTheme();
 
-    return <ConfigProvider theme={storefrontThemes[theme]}>{children}</ConfigProvider>;
+    // AntApp đặt trong ConfigProvider để thông báo, hộp xác nhận theo đúng màu sáng/tối.
+    return (
+        <ConfigProvider theme={storefrontThemes[theme]}>
+            <AntApp component={false}>{children}</AntApp>
+        </ConfigProvider>
+    );
 }
 
 export default StorefrontThemeProvider;

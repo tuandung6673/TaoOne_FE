@@ -1,6 +1,5 @@
-import { OverlayPanel } from "primereact/overlaypanel";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -9,6 +8,7 @@ import { SORTFILTER } from "../constants";
 import { BannerDetail, CategoryDetail, ItemDetail } from "../types";
 import { catalogApi } from "../api";
 import ProductItem from "./ProductItem";
+import SortPopover from "./SortPopover";
 import "./AllCategory.scss";
 
 const CATEGORY_TITLES: Record<string, string> = {
@@ -44,11 +44,6 @@ function AllCategory() {
     const { categoryName } = useParams<{ categoryName?: string }>();
     const [queryParams] = useSearchParams();
     const ctgDetailId = queryParams.get("ctgDetail");
-    const op = useRef<OverlayPanel>(null);
-
-    const sortFilterLabel =
-        SORT_OPTIONS.find((option) => option.value === sortFilterValue)
-            ?.label ?? SORTFILTER.DEFAULT.label;
 
     useEffect(() => {
         if (!categoryName) return;
@@ -122,7 +117,6 @@ function AllCategory() {
 
     const handleSortClick = useCallback((sortValue: string) => {
         setSortFilterValue(sortValue);
-        op.current?.hide();
     }, []);
 
     return (
@@ -178,30 +172,14 @@ function AllCategory() {
                 ))}
             </div>
             <div className="all-category-sort">
-                <span onClick={(e) => op.current?.toggle(e)}>
-                    Xếp theo: {sortFilterLabel}{" "}
-                    <i className="pi pi-chevron-down"></i>
-                </span>
+                <SortPopover
+                    options={SORT_OPTIONS}
+                    value={sortFilterValue}
+                    onChange={handleSortClick}
+                    optionClassName="all-category-sort-option"
+                    activeClassName="all-category-sort-active"
+                />
             </div>
-            <OverlayPanel ref={op}>
-                {SORT_OPTIONS.map((option) => (
-                    <div
-                        key={option.value}
-                        className={`all-category-sort-option ${sortFilterValue === option.value
-                            ? "all-category-sort-active"
-                            : ""
-                            }`}
-                        onClick={() => handleSortClick(option.value)}
-                    >
-                        {sortFilterValue === option.value && (
-                            <span style={{ marginRight: "8px" }}>
-                                <i className="pi pi-check"></i>
-                            </span>
-                        )}
-                        {option.label}
-                    </div>
-                ))}
-            </OverlayPanel>
             <div className="all-category-category-wrapper">
                 {product.map((item: ItemDetail) => (
                     <ProductItem

@@ -1,9 +1,5 @@
 import { Editor } from "@tinymce/tinymce-react";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { InputText } from "primereact/inputtext";
-import { Toast } from "primereact/toast";
+import { Button, Checkbox, Input } from "antd";
 import queryString from 'query-string';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -13,8 +9,9 @@ import { useSpinner } from "../../../core/spinner/SpinnerContext";
 import { uploadImage } from "../../../core/storage/uploadImage";
 import { newsApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
 
 const EDITOR_BASE_INIT = {
@@ -54,7 +51,7 @@ const NewsAdminDetail = () => {
     const navigate = useNavigate();
     const { showSpinner, hideSpinner } = useSpinner();
     const { newsId } = useParams<{ newsId?: string }>();
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const [image, setImage] = useState<File | null>(null);
     const [imageUrl, setImageUrl] = useState<string>("");
     const [showImagePicker, setShowImagePicker] = useState<boolean>(false);
@@ -85,7 +82,7 @@ const NewsAdminDetail = () => {
         fetchDetailNews();
     }, [newsId]);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement> | CheckboxChangeEvent) => {
+    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
         const { name, checked, value } = e.target;
         setNewsDetail((prev) => ({
             ...prev,
@@ -119,7 +116,7 @@ const NewsAdminDetail = () => {
         try {
             const response = await newsApi.postNews(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: response.message
@@ -132,7 +129,7 @@ const NewsAdminDetail = () => {
                     navigate(-1);
                 }, 500);
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: response.message,
@@ -141,7 +138,7 @@ const NewsAdminDetail = () => {
             }
         } catch (error) {
         }
-    }, [newsDetail, isChangeAvatar, image, newsId, uploadAvatar, navigate]);
+    }, [newsDetail, isChangeAvatar, image?.name, newsId, toast, uploadAvatar, navigate]);
 
     const handleImagePickerHide = useCallback(() => {
         setShowImagePicker(false);
@@ -164,13 +161,9 @@ const NewsAdminDetail = () => {
 
     return (
         <>
-            <Toast ref={toast} />
             <div className="grid banner detail-wrapper">
                 <div className="header mb-3 w-full">
-                    <BreadCrumb
-                        model={breadcrumbItems}
-                        home={HOME_BREADCRUMB}
-                    ></BreadCrumb>
+                    <AppBreadcrumb items={breadcrumbItems} />
                     <div className="header-main flex justify-content-between">
                         <div className="header-left flex">
                             <div className="empty"></div>
@@ -180,18 +173,10 @@ const NewsAdminDetail = () => {
                         </div>
                         <div className="flex mr-3">
                             <div className="cancel-btn mr-2">
-                                <Button
-                                    onClick={handleBack}
-                                    label="Hủy"
-                                    style={{ height: "40px" }}
-                                />
+                                <Button onClick={handleBack}>Hủy</Button>
                             </div>
                             <div className="save-btn">
-                                <Button
-                                    onClick={handleSubmit}
-                                    label="Lưu"
-                                    style={{ height: "40px" }}
-                                />
+                                <Button type="primary" onClick={handleSubmit}>Lưu</Button>
                             </div>
                         </div>
                     </div>
@@ -206,7 +191,7 @@ const NewsAdminDetail = () => {
                 </div>
                 <div className="col-12">
                     <div>Tiêu đề</div>
-                    <InputText
+                    <Input
                         className="w-full"
                         value={newsDetail.title}
                         name="title"
@@ -215,7 +200,7 @@ const NewsAdminDetail = () => {
                 </div>
                 <div className="col-12">
                     <div>Slug</div>
-                    <InputText
+                    <Input
                         className="w-full"
                         value={newsDetail.slug}
                         name="slug"
@@ -231,7 +216,7 @@ const NewsAdminDetail = () => {
                         checked={
                             newsDetail.status === 1 ? true : false
                         }
-                    ></Checkbox>
+                    />
                 </div>
                 <div className="col-12">
                     <div>Mô tả ngắn</div>

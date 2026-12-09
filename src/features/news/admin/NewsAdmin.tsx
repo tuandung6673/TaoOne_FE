@@ -1,27 +1,25 @@
-import { Table, TableColumnsType } from "antd";
+import { Button, Checkbox, Table, TableColumnsType } from "antd";
 import moment from 'moment';
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox } from "primereact/checkbox";
-import { confirmDialog, ConfirmDialog } from "primereact/confirmdialog";
-import { InputText } from "primereact/inputtext";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { clampText } from "../../../shared/ui/clampText";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 import { newsApi } from "../api";
 import { NewsDetail } from "../types";
+import { DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import RowActionMenu from "../../../shared/ui/RowActionMenu";
+import SearchBox from "../../../shared/ui/SearchBox";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Tin tức" }];
 
 const NewsAdmin = () => {
     const navigate = useNavigate();
-    const toast = useRef<Toast>(null);
-    const op = useRef<OverlayPanel>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
     const [newsParams, setNewsParams] = useState({
         filter: "",
         status: null,
@@ -29,7 +27,6 @@ const NewsAdmin = () => {
         pageSize: 10
     });
     const [newsList, setNewsList] = useState<NewsDetail[]>([]);
-    const [selectedId, setSelectedId] = useState<string>();
     const [searchValue, setSearchValue] = useState("");
     const [recordsTotal, setRecordsTotal] = useState(0);
     const [first, setFirst] = useState(0);
@@ -72,23 +69,11 @@ const NewsAdmin = () => {
         />
     ), []);
 
-    const optionsTemplate = useCallback((rowData: NewsDetail) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op.current?.toggle(e);
-                setSelectedId(rowData.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
-    const deleteNews = useCallback(async () => {
+    const deleteNews = useCallback(async (id?: string) => {
         try {
-            const response = await newsApi.deleteNews(selectedId || "");
+            const response = await newsApi.deleteNews(id || "");
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thông báo",
                     detail: "Xóa bản ghi thành công !",
@@ -96,7 +81,7 @@ const NewsAdmin = () => {
                 });
                 fetchNews(newsParams);
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: "Không thành công !",
@@ -104,34 +89,34 @@ const NewsAdmin = () => {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedId, newsParams, fetchNews]);
+    }, [toast, fetchNews, newsParams]);
 
     const showStatusTemplate = useCallback((product: NewsDetail) => (
-        <Checkbox checked={String(product.status) === "1"}></Checkbox>
+        <Checkbox checked={String(product.status) === "1"} />
     ), []);
 
-    const confirmDelete = useCallback(() => {
+    const confirmDelete = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: deleteNews,
+            accept: () => deleteNews(id),
         });
-    }, [deleteNews]);
+    }, [confirmDialog, deleteNews]);
 
-    const viewDetail = useCallback(() => {
-        navigate(`/admin/news/${selectedId}`);
-    }, [navigate, selectedId]);
+    const viewDetail = useCallback((id?: string) => {
+        navigate(`/admin/news/${id}`);
+    }, [navigate]);
 
     const handleAddBanner = useCallback(() => {
         const currentPath = window.location.pathname;
@@ -147,12 +132,6 @@ const NewsAdmin = () => {
             filter: searchValue,
         }));
     }, [searchValue]);
-
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
 
     const dateBodyTemplate = useCallback((rowData: NewsDetail, field: 'publishedAt' | 'updatedAt') => {
         const value = rowData?.[field];
@@ -171,16 +150,24 @@ const NewsAdmin = () => {
         { title: "Ngày đăng", render: (sth, row) => dateBodyTemplate(row, "publishedAt") },
         { title: "Ngày cập nhật", render: (sth, row) => dateBodyTemplate(row, "updatedAt") },
         { title: "Hiển thị", render: (_, row) => showStatusTemplate(row) },
-        { key: "options", render: (_, row) => optionsTemplate(row) }
+        {
+            key: "options",
+            render: (_, row) => (
+                <RowActionMenu
+                    actions={[
+                        { key: "edit", icon: <EditOutlined />, label: "Chỉnh sửa", onClick: () => viewDetail(row.id) },
+                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDelete(row.id) }
+                    ]}
+                />
+            )
+        }
     ];
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="wrapper">
                 <div className="header">
-                    <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
@@ -189,26 +176,16 @@ const NewsAdmin = () => {
                             </div>
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
-                            <div className="search-btn flex">
-                                <InputText
-                                    placeholder="Nhập nội dung tìm kiếm"
-                                    value={searchValue}
-                                    onKeyDown={handleKeyDown}
-                                    onChange={(e) =>
-                                        setSearchValue(e.target.value)
-                                    }
-                                />
-                                <Button
-                                    onClick={searchHandler}
-                                    icon="pi pi-search"
-                                />
-                            </div>
+                            <SearchBox
+                                placeholder="Nhập nội dung tìm kiếm"
+                                value={searchValue}
+                                onChange={setSearchValue}
+                                onSearch={searchHandler}
+                            />
                             <div className="add-btn">
-                                <Button
-                                    onClick={handleAddBanner}
-                                    label="Thêm mới"
-                                    icon="pi pi-plus"
-                                />
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleAddBanner}>
+                                    Thêm mới
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -233,20 +210,6 @@ const NewsAdmin = () => {
                     </div>
                 </div>
             </div>
-            <OverlayPanel ref={op}>
-                <div className="sort_option" onClick={viewDetail}>
-                    <span className="mr-2">
-                        <i className="pi pi-pencil"></i>
-                    </span>
-                    Chỉnh sửa
-                </div>
-                <div className="sort_option" onClick={confirmDelete}>
-                    <span className="mr-2">
-                        <i className="pi pi-trash text-red-500"></i>
-                    </span>
-                    Xóa
-                </div>
-            </OverlayPanel>
         </>
     );
 }

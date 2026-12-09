@@ -120,18 +120,6 @@
     font-size: 14px;
 }
 
-/* Nút đặt hàng */
-// button.p-button {
-//     background-color: #007bff;
-//     border: none;
-//     color: white;
-//     border-radius: 8px;
-//     padding: 10px;
-//     font-size: 16px;
-//     cursor: pointer;
-//     transition: background-color 0.3s ease;
-// }
-
 // button.p-button:hover {
 //     background-color: #0056b3;
 // }
@@ -181,22 +169,13 @@
     }
 }
 
-.p-inputtextarea {
-    padding: 5px !important;
-    min-height: 55px;
-}
-
-.order .p-button {
-    border-color: var(--accent);
-    background-color: var(--accent);
-    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
-    &:hover {
-        background-color: var(--accent-hover);
-        border-color: var(--accent-hover);
-        .p-button-label {
-            color: var(--text-on-accent);
-        }
-    }
+.order .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-bg: var(--accent);
+    --btn-border: var(--accent);
+    --btn-text: var(--text-on-accent);
+    --btn-hover-bg: var(--accent-hover);
+    --btn-hover-border: var(--accent-hover);
+    --btn-hover-text: var(--text-on-accent);
 }
 
 .pm-saved-address {

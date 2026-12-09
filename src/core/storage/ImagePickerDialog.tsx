@@ -1,6 +1,14 @@
 import { getDownloadURL, getMetadata, listAll, ref, uploadBytesResumable } from 'firebase/storage';
-import { Button } from 'primereact/button';
-import { Dialog } from 'primereact/dialog';
+import {
+  CalendarOutlined,
+  CloseOutlined,
+  LoadingOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SortAscendingOutlined,
+  WarningOutlined
+} from '@ant-design/icons';
+import { Button, Modal } from 'antd';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useSpinner } from '../spinner/SpinnerContext';
 import { storage } from './firebaseConfig';
@@ -217,34 +225,34 @@ const ImagePickerDialog: React.FC<ImagePickerDialogProps> = ({
     <div className="flex justify-content-between align-items-center">
       <div className="flex align-items-center gap-2">
         <Button
-          label="Ngày"
-          icon="pi pi-calendar"
-          size="small"
-          className={sortBy === 'date' ? 'p-button-primary' : 'p-button-outlined'}
+          icon={<CalendarOutlined />}
+          color="primary"
+          variant={sortBy === 'date' ? 'solid' : 'outlined'}
           onClick={() => handleSortChange('date')}
-        />
+        >
+          Ngày
+        </Button>
         <Button
-          label="Tên"
-          icon="pi pi-sort-alpha-down"
-          size="small"
-          className={sortBy === 'name' ? 'p-button-primary' : 'p-button-outlined'}
+          icon={<SortAscendingOutlined />}
+          color="primary"
+          variant={sortBy === 'name' ? 'solid' : 'outlined'}
           onClick={() => handleSortChange('name')}
-        />
+        >
+          Tên
+        </Button>
       </div>
       <div className="flex align-items-center gap-2">
         <Button
-          label=""
-          icon="pi pi-refresh"
+          icon={<ReloadOutlined />}
+          aria-label="Tải lại"
+          color="primary"
+          variant="outlined"
           onClick={handleRefresh}
-          className="p-button-outlined p-button-sm"
           disabled={loading}
         />
-        <Button
-          label="Hủy"
-          icon="pi pi-times"
-          onClick={onHide}
-          className="p-button-text"
-        />
+        <Button icon={<CloseOutlined />} color="primary" variant="text" onClick={onHide}>
+          Hủy
+        </Button>
       </div>
     </div>
   );
@@ -252,29 +260,28 @@ const ImagePickerDialog: React.FC<ImagePickerDialogProps> = ({
   const header = (
     <div className="flex justify-content-between align-items-center w-full">
       <span>{title}</span>
-      <div style={{ width: '130px', marginRight: '10px' }}>
-        <Button
-          label="Thêm mới"
-          icon="pi pi-plus"
-          size="small"
-          className="image-picker-add-new-btn"
-          onClick={() => {
-            fileInputRef.current?.click();
-          }}
-        />
-      </div>
+      <Button
+        type="primary"
+        icon={<PlusOutlined />}
+        className="image-picker-add-new-btn"
+        onClick={() => {
+          fileInputRef.current?.click();
+        }}
+      >
+        Thêm mới
+      </Button>
     </div>
   );
 
   return (
-    <Dialog
-      visible={visible}
-      onHide={onHide}
-      header={header}
-      draggable={false}
+    <Modal
+      open={visible}
+      onCancel={onHide}
+      title={header}
       footer={footer}
-      style={{ width: '90vw', maxWidth: '1100px' }}
-      modal
+      width="min(90vw, 1100px)"
+      centered
+      maskClosable={false}
       className="image-picker-dialog"
     >
       <input
@@ -286,19 +293,16 @@ const ImagePickerDialog: React.FC<ImagePickerDialogProps> = ({
       />
       {loading ? (
         <div className="image-picker-loading">
-          <i className="pi pi-spin pi-spinner" style={{ fontSize: '2rem' }}></i>
+          <LoadingOutlined style={{ fontSize: '2rem' }} />
           <p>Đang tải ảnh...</p>
         </div>
       ) : error ? (
         <div className="image-picker-error">
-          <i className="pi pi-exclamation-triangle" style={{ fontSize: '2rem', color: '#f44336' }}></i>
+          <WarningOutlined style={{ fontSize: '2rem', color: '#f44336' }} />
           <p>{error}</p>
-          <Button
-            label="Thử lại"
-            icon="pi pi-refresh"
-            onClick={loadImages}
-            className="p-button-outlined"
-          />
+          <Button icon={<ReloadOutlined />} color="primary" variant="outlined" onClick={loadImages}>
+            Thử lại
+          </Button>
         </div>
       ) : (
         <div className="image-picker-grid">
@@ -320,7 +324,7 @@ const ImagePickerDialog: React.FC<ImagePickerDialogProps> = ({
           ))}
         </div>
       )}
-    </Dialog>
+    </Modal>
   );
 };
 

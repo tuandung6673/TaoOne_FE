@@ -200,37 +200,87 @@
     padding: 0 15px;
 }
 
+// Hàng tab giữ kiểu cũ: chữ đậm, vạch dưới màu xanh lơ, nội dung đệm 1.25rem.
+.product_down .ant-tabs.product-tabs {
+    font-size: 1rem;
+    line-height: normal;
+
+    > .ant-tabs-nav {
+        margin: 0;
+
+        &::before {
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .ant-tabs-tab {
+            margin: 0;
+            padding: 1.25rem;
+            font-weight: 700;
+            color: #6b7280;
+
+            &:hover {
+                color: #4b5563;
+            }
+        }
+
+        .ant-tabs-tab-active .ant-tabs-tab-btn {
+            color: #06b6d4;
+        }
+
+        .ant-tabs-ink-bar {
+            background: #06b6d4;
+        }
+    }
+
+    > .ant-tabs-content-holder {
+        padding: 1.25rem;
+        color: #4b5563;
+    }
+}
+
+[data-theme="dark"] .product_down .ant-tabs.product-tabs {
+    > .ant-tabs-nav {
+        &::before {
+            border-color: var(--border-color-strong);
+        }
+
+        .ant-tabs-tab {
+            color: var(--text-secondary);
+        }
+
+        .ant-tabs-tab-active .ant-tabs-tab-btn {
+            color: var(--accent-blue);
+        }
+    }
+
+    > .ant-tabs-content-holder {
+        color: var(--text-primary);
+    }
+}
+
+// Màn hình nhỏ: cuộn ngang hàng tab bằng cách vuốt như trước, thay cho cơ chế cuộn riêng của antd.
 @media (max-width: 576px) {
-    .product_down .p-tabview-nav-container {
-        overflow-x: auto;
-        /* Hide scrollbar (Firefox/IE) */
-        scrollbar-width: none;
-        /* Firefox */
-        -ms-overflow-style: none;
-        /* IE and Edge */
-    }
+    .product_down .ant-tabs.product-tabs > .ant-tabs-nav {
+        .ant-tabs-nav-wrap {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scrollbar-width: none;
 
-    .product_down .p-tabview-nav {
-        overflow-x: auto;
-        overflow-y: hidden;
-        flex-wrap: nowrap;
-        justify-content: flex-start;
-        /* Hide scrollbar (Firefox/IE) */
-        scrollbar-width: none;
-        /* Firefox */
-        -ms-overflow-style: none;
-        /* IE and Edge */
-    }
+            &::before,
+            &::after {
+                display: none;
+            }
+        }
 
-    .product_down .p-tabview-nav-container::-webkit-scrollbar,
-    .product_down .p-tabview-nav::-webkit-scrollbar {
-        display: none;
-        /* Chrome/Safari */
-    }
+        // !important vì antd đặt vị trí cuộn bằng style inline.
+        .ant-tabs-nav-list {
+            margin: 0;
+            transform: none !important;
+        }
 
-    .product_down .p-tabview-nav li {
-        white-space: nowrap;
-        flex: 0 0 auto;
+        .ant-tabs-nav-operations {
+            display: none;
+        }
     }
 }
 
@@ -268,36 +318,29 @@
     margin: 0 0 15px 0;
 }
 
-.cart .p-button {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+// Hai nút mua: biểu tượng sát trái, chữ ở giữa; màu giống nhau ở cả hai giao diện.
+.cart .ant-btn.ant-btn.ant-btn.shop-btn,
+.bag .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-border: var(--accent);
+    --btn-hover-bg: var(--accent-hover);
+    --btn-hover-border: var(--accent-hover);
+    --btn-hover-text: var(--text-on-accent);
+
+    > span:last-child {
+        flex: 1;
+    }
 }
 
-.cart .p-button:hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
+.cart .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-bg: var(--accent);
+    --btn-text: var(--text-on-accent);
 }
 
-.bag .p-button {
-    border-color: var(--accent);
-    background: transparent;
-    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
-
-    &:hover {
-        background-color: var(--accent);
-        border-color: var(--accent);
-
-        .p-button-label,
-        .p-button-icon {
-            color: var(--text-on-accent);
-        }
-    }
-
-    .p-button-label,
-    .p-button-icon {
-        color: var(--accent);
-    }
+.bag .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-bg: transparent;
+    --btn-text: var(--accent);
+    --btn-hover-bg: var(--accent);
+    --btn-hover-border: var(--accent);
 }
 
 .descrip {
@@ -309,6 +352,11 @@
 
 .breadcrumb_mb {
     display: none;
+}
+
+// Giữ chiều cao đường dẫn như trước.
+.product_right .breadcrumb .ant-breadcrumb.app-breadcrumb {
+    padding-bottom: 13px;
 }
 
 // .product_down {
@@ -347,7 +395,7 @@
             display: block;
             margin: 5px 0;
 
-            .p-breadcrumb {
+            .ant-breadcrumb.app-breadcrumb {
                 padding: 0;
             }
         }

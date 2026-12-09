@@ -1,5 +1,15 @@
-import { addLocale } from "primereact/api";
-import { Calendar } from "primereact/calendar";
+import {
+    ArrowRightOutlined,
+    BookOutlined,
+    CalendarOutlined,
+    CommentOutlined,
+    EyeInvisibleOutlined,
+    EyeOutlined,
+    ShoppingCartOutlined,
+    WalletOutlined
+} from "@ant-design/icons";
+import { DatePicker } from "antd";
+import dayjs from "dayjs";
 import queryString from "query-string";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { reportingApi } from "../api";
@@ -7,27 +17,13 @@ import "./Dashboard.scss";
 import TrendPieChart, { TrendItem } from "./TrendPieChart";
 import { formatCurrency, formatDateParam } from "../../../shared/utils/format";
 
-addLocale("vi", {
-    monthNames: [
-        "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
-        "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
-    ],
-    monthNamesShort: [
-        "Th1", "Th2", "Th3", "Th4", "Th5", "Th6",
-        "Th7", "Th8", "Th9", "Th10", "Th11", "Th12"
-    ],
-    dayNames: ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"],
-    dayNamesShort: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-    dayNamesMin: ["CN", "T2", "T3", "T4", "T5", "T6", "T7"],
-    today: "Hôm nay",
-    clear: "Xóa"
-});
-
 const firstDayOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth(), 1);
 const lastDayOfMonth = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
 // Dự án bắt đầu bán hàng thực tế từ tháng 4/2024 — không có dữ liệu trước mốc này.
 const PROJECT_START_MONTH = new Date(2024, 3, 1);
+
+const MONTH_FORMAT = "[Tháng] M/YYYY";
 
 interface TrendDashboardData {
     productLine: TrendItem[];
@@ -68,15 +64,15 @@ function Dashboard() {
     const [toMonth, setToMonth] = useState<Date>(now);
 
     const statCards = useMemo(() => [
-        { key: "order", label: "Đơn hàng", value: String(stats.orderCount), icon: "pi pi-shopping-cart" },
+        { key: "order", label: "Đơn hàng", value: String(stats.orderCount), icon: <ShoppingCartOutlined /> },
         {
             key: "revenue",
             label: "Doanh thu",
             value: showRevenue ? formatCurrency(stats.revenue) : "••••••••",
-            icon: "pi pi-wallet"
+            icon: <WalletOutlined />
         },
-        { key: "news", label: "Tin tức", value: String(stats.newsCount), icon: "pi pi-book" },
-        { key: "advise", label: "Tư vấn", value: String(stats.adviseCount), icon: "pi pi-comments" }
+        { key: "news", label: "Tin tức", value: String(stats.newsCount), icon: <BookOutlined /> },
+        { key: "advise", label: "Tư vấn", value: String(stats.adviseCount), icon: <CommentOutlined /> }
     ], [stats, showRevenue]);
 
     const toggleShowRevenue = useCallback(() => {
@@ -131,33 +127,35 @@ function Dashboard() {
 
             <div className="dashboard-filter-bar flex align-items-center flex-wrap gap-4">
                 <div className="dashboard-filter-heading flex align-items-center">
-                    <i className="pi pi-calendar"></i>
+                    <CalendarOutlined />
                     <span>Khoảng thời gian</span>
                 </div>
                 <div className="dashboard-filter-field">
                     <label className="dashboard-filter-label">Từ tháng</label>
-                    <Calendar
-                        value={fromMonth}
-                        onChange={(e) => e.value && setFromMonth(e.value as Date)}
-                        view="month"
-                        dateFormat="MM/yy"
-                        locale="vi"
-                        minDate={PROJECT_START_MONTH}
-                        maxDate={toMonth}
-                        showIcon
+                    <DatePicker
+                        picker="month"
+                        className="app-picker"
+                        value={dayjs(fromMonth)}
+                        onChange={(value) => value && setFromMonth(value.startOf("month").toDate())}
+                        format={MONTH_FORMAT}
+                        minDate={dayjs(PROJECT_START_MONTH)}
+                        maxDate={dayjs(toMonth)}
+                        allowClear={false}
+                        suffixIcon={<CalendarOutlined />}
                     />
                 </div>
-                <i className="pi pi-arrow-right dashboard-filter-arrow"></i>
+                <ArrowRightOutlined className="dashboard-filter-arrow" />
                 <div className="dashboard-filter-field">
                     <label className="dashboard-filter-label">Đến tháng</label>
-                    <Calendar
-                        value={toMonth}
-                        onChange={(e) => e.value && setToMonth(e.value as Date)}
-                        view="month"
-                        dateFormat="MM/yy"
-                        locale="vi"
-                        minDate={fromMonth < PROJECT_START_MONTH ? PROJECT_START_MONTH : fromMonth}
-                        showIcon
+                    <DatePicker
+                        picker="month"
+                        className="app-picker"
+                        value={dayjs(toMonth)}
+                        onChange={(value) => value && setToMonth(value.startOf("month").toDate())}
+                        format={MONTH_FORMAT}
+                        minDate={dayjs(fromMonth < PROJECT_START_MONTH ? PROJECT_START_MONTH : fromMonth)}
+                        allowClear={false}
+                        suffixIcon={<CalendarOutlined />}
                     />
                 </div>
             </div>
@@ -170,15 +168,14 @@ function Dashboard() {
                         {statCards.map((stat) => (
                             <div className="col-12 md:col-3" key={stat.key}>
                                 <div className="dashboard-stat-card flex align-items-center">
-                                    <i className={`${stat.icon} dashboard-stat-icon`}></i>
+                                    <span className="dashboard-stat-icon">{stat.icon}</span>
                                     <div className="ml-3 flex-1">
                                         <div className="dashboard-stat-value flex align-items-center">
                                             <span>{stat.value}</span>
                                             {stat.key === "revenue" && (
-                                                <i
-                                                    className={`pi ${showRevenue ? "pi-eye-slash" : "pi-eye"} dashboard-stat-eye`}
-                                                    onClick={toggleShowRevenue}
-                                                ></i>
+                                                <span className="dashboard-stat-eye" onClick={toggleShowRevenue}>
+                                                    {showRevenue ? <EyeInvisibleOutlined /> : <EyeOutlined />}
+                                                </span>
                                             )}
                                         </div>
                                         <div className="dashboard-stat-label">{stat.label}</div>

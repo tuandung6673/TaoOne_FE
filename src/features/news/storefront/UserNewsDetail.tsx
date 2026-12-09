@@ -1,14 +1,12 @@
 import moment from "moment";
-import { BreadCrumb } from 'primereact/breadcrumb';
-import { MenuItem } from 'primereact/menuitem';
 import queryString from 'query-string';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from "react-router-dom";
 import { NewsDetail } from '../types';
 import { newsApi } from '../api';
 import './UserNewsDetail.scss';
+import AppBreadcrumb, { BreadcrumbEntry } from '../../../shared/ui/AppBreadcrumb';
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "/" };
 const HEADER_HEIGHT = 110;
 
 interface TocItem {
@@ -21,7 +19,7 @@ const UserNewsDetail = () => {
     const navigate = useNavigate();
     const [tocItems, setTocItems] = useState<TocItem[]>([]);
     const [newsDetail, setNewsDetail] = useState<NewsDetail>();
-    const [breadcrumbItems, setBreadcrumbItems] = useState<MenuItem[]>([
+    const [breadcrumbItems, setBreadcrumbItems] = useState<BreadcrumbEntry[]>([
         { label: "Tin tức", url: "/news" }
     ]);
     const { newsSlug } = useParams();
@@ -87,10 +85,7 @@ const UserNewsDetail = () => {
     return (
         <div className="main">
             <div className='header w-full'>
-                <BreadCrumb
-                    model={breadcrumbItems}
-                    home={HOME_BREADCRUMB}
-                ></BreadCrumb>
+                <AppBreadcrumb items={breadcrumbItems} homeUrl="/" />
             </div>
             <div className='news-detail'>
                 <div className='news-left'>

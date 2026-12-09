@@ -30,7 +30,7 @@
         letter-spacing: -1px;
         line-height: 1.1;
 
-        .pi-shopping-cart {
+        .anticon-shopping-cart {
             font-size: 2.5rem;
             color: var(--accent);
             background: rgba(124, 189, 67, 0.15);
@@ -82,7 +82,7 @@
 .empty_content {
     padding: 60px 40px;
 
-    i {
+    > .anticon {
         font-size: 6rem;
         color: var(--text-muted);
         margin-bottom: 20px;
@@ -225,6 +225,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        font-size: 16px;
 
         &:hover:not(:disabled) {
             background: var(--accent);
@@ -238,7 +239,7 @@
         }
     }
 
-    span {
+    > span {
         font-weight: 600;
         min-width: 40px;
         text-align: center;
@@ -269,6 +270,7 @@
         display: flex;
         align-items: center;
         justify-content: center;
+        font-size: 16px;
 
         &:hover {
             background: var(--danger);
@@ -306,8 +308,9 @@
     }
 
     button {
-        i {
+        .anticon {
             margin: 0 8px;
+            font-size: 16px;
         }
     }
 }
@@ -335,7 +338,7 @@
     font-weight: 500;
     margin-top: 4px;
 
-    i {
+    .anticon {
         font-size: 13px;
     }
 }
@@ -349,24 +352,18 @@
     flex-wrap: nowrap;
     gap: 8px;
 
-    .p-inputtext {
+    .ant-input {
         flex: 1 1 auto;
         min-width: 0;
         height: 44px;
         border-radius: 10px;
     }
 
-    .p-button {
+    .ant-btn.ant-btn {
         flex: 0 0 auto;
-        width: auto;
-        white-space: nowrap;
         height: 44px;
         padding: 0 18px;
         border-radius: 10px;
-
-        .p-button-label {
-            white-space: nowrap;
-        }
     }
 }
 
@@ -389,14 +386,15 @@
     gap: 8px;
     min-width: 0;
 
-    span {
+    > span:not(.anticon) {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    i {
+    .anticon {
         flex-shrink: 0;
+        font-size: 16px;
         color: var(--accent);
     }
 }
@@ -407,6 +405,7 @@
     border: none;
     color: var(--text-muted);
     cursor: pointer;
+    font-size: 16px;
 
     &:hover {
         color: var(--danger);
@@ -421,7 +420,7 @@
     font-size: 13px;
     margin-top: 8px;
 
-    i {
+    .anticon {
         font-size: 13px;
     }
 }
@@ -494,6 +493,29 @@
     }
 }
 
+// Nút ở giỏ hàng trống: biểu tượng nằm sát trái, chữ ở giữa.
+.cart_empty .ant-btn.ant-btn.shop-btn {
+    height: auto;
+    min-height: 51px;
+    padding: 0 14px;
+    border-width: 2px;
+    border-radius: 12px;
+    font-weight: 600;
+
+    > span:last-child {
+        flex: 1;
+    }
+}
+
+:root:not([data-theme="dark"]) .cart_empty .ant-btn.ant-btn.shop-btn {
+    --btn-bg: transparent;
+    --btn-border: var(--accent);
+    --btn-text: var(--accent);
+    --btn-hover-bg: var(--accent);
+    --btn-hover-border: var(--accent);
+    --btn-hover-text: var(--text-on-accent);
+}
+
 @media (min-width: 1600px) {
     .cart_container {
         max-width: 65% !important;
@@ -535,7 +557,7 @@
             gap: 12px;
             line-height: 1.2;
 
-            .pi-shopping-cart {
+            .anticon-shopping-cart {
                 font-size: 2rem;
                 padding: 8px;
             }
@@ -629,7 +651,7 @@
             font-weight: 600;
             gap: 10px;
 
-            .pi-shopping-cart {
+            .anticon-shopping-cart {
                 font-size: 1.8rem;
                 padding: 6px;
             }
@@ -679,7 +701,7 @@
             width: 28px;
             height: 28px;
         }
-        span {
+        > span {
             font-size: 14px;
             min-width: 30px;
         }

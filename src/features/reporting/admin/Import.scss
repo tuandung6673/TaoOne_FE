@@ -47,6 +47,25 @@
         margin-top: 0.25rem;
     }
 
+    .import-file {
+        border: 1px solid var(--surface-border, #e9ecef);
+        border-radius: 6px;
+        background: #ffffff;
+        padding: 2rem;
+    }
+
+    .ant-upload-wrapper .ant-upload-drag {
+        background: #ffffff;
+    }
+
+    // Nút chính khi chưa bấm được vẫn giữ màu, chỉ mờ đi như trước.
+    .import-actions .ant-btn-primary.ant-btn-primary:disabled {
+        background: #06b6d4;
+        border-color: #06b6d4;
+        color: #ffffff;
+        opacity: 0.6;
+    }
+
     .import-actions {
         border-top: 1px solid var(--surface-border, #e9ecef);
         padding-top: 1.25rem;

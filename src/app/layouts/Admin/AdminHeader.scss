@@ -9,6 +9,103 @@
     width: 100%;
 }
 
+// Khung menu, màu và khoảng cách giữ như Menubar cũ.
+.menu-admin-wide.ant-menu,
+.menu-admin-narrow {
+    display: flex;
+    align-items: center;
+    height: 58px;
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+}
+
+.menu-admin-wide.ant-menu {
+    // Thiếu chỗ thì xuống dòng như Menubar cũ.
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 58px;
+    padding: 8px 12px;
+    color: #4b5563;
+    font-size: 16px;
+    line-height: 40px;
+
+    > .ant-menu-item,
+    > .ant-menu-submenu {
+        top: 0;
+        height: 40px;
+        padding-inline: 24px;
+        border-radius: 6px;
+
+        // Bỏ vạch chân của menu ngang antd.
+        &::after {
+            display: none;
+        }
+
+        &:hover,
+        &.ant-menu-submenu-open {
+            background: #e5e7eb;
+            color: #374151;
+        }
+    }
+
+    .ant-menu-submenu-title .ant-menu-title-content::after {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        margin: 0 0 3px 14px;
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        transform: rotate(45deg);
+    }
+}
+
+.menu-admin-narrow {
+    display: none;
+    padding: 0 8px;
+
+    .ant-btn {
+        width: 32px;
+        font-size: 18px;
+        color: #6b7280;
+    }
+}
+
+.menu-admin-popup {
+    // Danh sách trải hết bề ngang màn hình.
+    left: 0 !important;
+    width: 100%;
+
+    .ant-popover-inner {
+        padding: 4px 0;
+        border-radius: 0;
+    }
+
+    .ant-menu {
+        border: 0;
+        font-size: 16px;
+    }
+
+    .ant-menu .ant-menu-item,
+    .ant-menu .ant-menu-submenu-title {
+        height: 40px;
+        margin-block: 0;
+        line-height: 40px;
+        color: #4b5563;
+    }
+}
+
+@media screen and (max-width: 960px) {
+    .menu-admin-wide.ant-menu {
+        display: none;
+    }
+
+    .menu-admin-narrow {
+        display: flex;
+    }
+}
+
 .login-admin {
     position: absolute;
     top: 10px;
@@ -24,7 +121,7 @@
         font-size: 14px;
     }
     
-    .p-button {
-        height: 100% !important;
+    .ant-btn {
+        height: 100%;
     }
 }

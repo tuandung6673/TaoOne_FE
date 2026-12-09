@@ -1,13 +1,12 @@
-import { Button } from "primereact/button";
-import { InputText } from "primereact/inputtext";
-import { InputTextarea } from "primereact/inputtextarea";
-import { Toast } from "primereact/toast";
-import { useMemo, useRef, useState } from "react";
+import { Button, Input } from "antd";
+import { useMemo, useState } from "react";
 import TelebotService from "../../../core/notification/telebot.service";
 import { marketingApi } from "../api";
 import "./LeadForm.scss";
 import { AdviseForm } from "../types";
 import { isValidPhone } from "../../../shared/utils/phone";
+import { useToast } from "../../../shared/ui/useToast";
+import CyanTheme from "../../../core/theme/CyanTheme";
 
 type LeadFormState = {
     name: string;
@@ -21,7 +20,7 @@ type Props = {
 };
 
 function LeadForm({ source }: Props) {
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const [sent, setSent] = useState(false);
     const [loading, setLoading] = useState(false);
     const [form, setForm] = useState<LeadFormState>({
@@ -92,13 +91,13 @@ function LeadForm({ source }: Props) {
             if (apiError) throw apiError;
 
             setSent(true);
-            toast.current?.show({
+            toast.show({
                 severity: "success",
                 summary: "Đã ghi nhận",
                 detail: "TaoOne sẽ sớm liên hệ với bạn.",
             });
         } catch (e) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không gửi được thông tin. Vui lòng thử lại.",
@@ -111,91 +110,95 @@ function LeadForm({ source }: Props) {
     if (sent) {
         return (
             <div className="lead-form-thanks">
-                <Toast ref={toast} position="top-right" />
                 <div className="lead-form-thanks-title">Cảm ơn bạn đã đăng ký.</div>
                 <div className="lead-form-thanks-desc">
                     TaoOne sẽ liên hệ theo số <b>{form.phone}</b>. (Ghi nhận lúc {nowText})
                 </div>
                 <div className="lead-form-thanks-actions">
                     <Button
-                        label="Gửi thêm 1 đăng ký"
-                        className="lead-form-secondary"
+                        type="primary"
+                        className="shop-btn lead-form-secondary"
                         onClick={() => {
                             setSent(false);
                             setForm({ name: "", phone: "", note: "" });
                             setErrors({});
                         }}
-                    />
+                    >
+                        Gửi thêm 1 đăng ký
+                    </Button>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className="lead-form-wrap">
-            <Toast ref={toast} position="top-right" />
+        <CyanTheme>
+            <div className="lead-form-wrap">
 
-            <div className="lead-form-grid">
-                <div className="lead-form-field">
-                    <div className="lead-form-label">Họ và tên *</div>
-                    <InputText
-                        className={`w-full ${errors.name ? "lead-form-invalid" : ""}`}
-                        placeholder="Họ tên của bạn"
-                        value={form.name}
-                        onChange={(e) => handleChange("name", e.target.value)}
-                    />
-                    {errors.name && <div className="lead-form-error">{errors.name}</div>}
+                <div className="lead-form-grid">
+                    <div className="lead-form-field">
+                        <div className="lead-form-label">Họ và tên *</div>
+                        <Input
+                            className={`w-full ${errors.name ? "lead-form-invalid" : ""}`}
+                            placeholder="Họ tên của bạn"
+                            value={form.name}
+                            onChange={(e) => handleChange("name", e.target.value)}
+                        />
+                        {errors.name && <div className="lead-form-error">{errors.name}</div>}
+                    </div>
+
+                    <div className="lead-form-field">
+                        <div className="lead-form-label">Số điện thoại *</div>
+                        <Input
+                            className={`w-full ${errors.phone ? "lead-form-invalid" : ""}`}
+                            placeholder="Số điện thoại của bạn"
+                            value={form.phone}
+                            onChange={(e) => handleChange("phone", e.target.value)}
+                            inputMode="tel"
+                        />
+                        {errors.phone && <div className="lead-form-error">{errors.phone}</div>}
+                    </div>
+
+                    {/* <div className="lead-form-field">
+                        <div className="lead-form-label">Email</div>
+                        <InputText
+                            className="w-full"
+                            placeholder="Email của bạn (không bắt buộc)"
+                            value={form.email}
+                            onChange={(e) => handleChange("email", e.target.value)}
+                            inputMode="email"
+                        />
+                    </div> */}
+
+                    <div className="lead-form-field-full">
+                        <div className="lead-form-label">Ghi chú</div>
+                        <Input.TextArea
+                            className="w-full shop-textarea"
+                            placeholder="Ví dụ: muốn tư vấn mẫu/size, ngân sách, khung giờ tiện nghe máy..."
+                            value={form.note}
+                            onChange={(e) => handleChange("note", e.target.value)}
+                            autoSize
+                        />
+                    </div>
                 </div>
 
-                <div className="lead-form-field">
-                    <div className="lead-form-label">Số điện thoại *</div>
-                    <InputText
-                        className={`w-full ${errors.phone ? "lead-form-invalid" : ""}`}
-                        placeholder="Số điện thoại của bạn"
-                        value={form.phone}
-                        onChange={(e) => handleChange("phone", e.target.value)}
-                        inputMode="tel"
-                    />
-                    {errors.phone && <div className="lead-form-error">{errors.phone}</div>}
-                </div>
-
-                {/* <div className="lead-form-field">
-                    <div className="lead-form-label">Email</div>
-                    <InputText
-                        className="w-full"
-                        placeholder="Email của bạn (không bắt buộc)"
-                        value={form.email}
-                        onChange={(e) => handleChange("email", e.target.value)}
-                        inputMode="email"
-                    />
-                </div> */}
-
-                <div className="lead-form-field-full">
-                    <div className="lead-form-label">Ghi chú</div>
-                    <InputTextarea
-                        className="w-full"
-                        placeholder="Ví dụ: muốn tư vấn mẫu/size, ngân sách, khung giờ tiện nghe máy..."
-                        value={form.note}
-                        onChange={(e) => handleChange("note", e.target.value)}
-                        autoResize
-                        rows={4}
-                    />
+                <div className="lead-form-actions">
+                    <Button
+                        type="primary"
+                        block
+                        disabled={loading}
+                        className="shop-btn lead-form-primary"
+                        onClick={handleSubmit}
+                    >
+                        {loading ? "Đang gửi..." : "Đăng ký nhận ưu đãi"}
+                    </Button>
+                    <div className="lead-form-policy">
+                        Bằng việc gửi, bạn đồng ý để TaoOne liên hệ tư vấn và cung cấp thông tin ưu đãi. (Nội dung chính sách sẽ
+                        được cập nhật minh bạch.)
+                    </div>
                 </div>
             </div>
-
-            <div className="lead-form-actions">
-                <Button
-                    label={loading ? "Đang gửi..." : "Đăng ký nhận ưu đãi"}
-                    disabled={loading}
-                    className="lead-form-primary"
-                    onClick={handleSubmit}
-                />
-                <div className="lead-form-policy">
-                    Bằng việc gửi, bạn đồng ý để TaoOne liên hệ tư vấn và cung cấp thông tin ưu đãi. (Nội dung chính sách sẽ
-                    được cập nhật minh bạch.)
-                </div>
-            </div>
-        </div>
+        </CyanTheme>
     );
 }
 

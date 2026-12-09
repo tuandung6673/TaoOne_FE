@@ -1,11 +1,11 @@
-import { Toast } from 'primereact/toast';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROLE } from '../../../core/routing/routes';
 import { AuthResponseData, USER_ROLE } from '../../../core/auth/types';
 import { clearAuthStorage, setAuth } from '../../../core/auth/useAuth';
 import bg from '../assets/trees.png';
 import { accountApi } from '../api';
+import { useToast } from "../../../shared/ui/useToast";
 import './Login.scss';
 
 type AuthTab = 'login' | 'register';
@@ -20,7 +20,7 @@ const redirectByRole = (navigate: ReturnType<typeof useNavigate>, role: string) 
 
 const LoginForm = () => {
     const navigate = useNavigate();
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const [tab, setTab] = useState<AuthTab>('login');
 
     // Login state
@@ -46,13 +46,13 @@ const LoginForm = () => {
 
     const handleAuthSuccess = useCallback((data: AuthResponseData, successMessage: string) => {
         setAuth(data);
-        toast.current?.show({
+        toast.show({
             severity: 'success',
             summary: 'Thành công',
             detail: successMessage,
         });
         redirectByRole(navigate, data.role);
-    }, [navigate]);
+    }, [navigate, toast]);
 
     const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -62,26 +62,26 @@ const LoginForm = () => {
             if (response.status === "success") {
                 handleAuthSuccess(response.data, "Đăng nhập thành công !");
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Lỗi",
                     detail: response.message || "Đăng nhập thất bại!",
                 });
             }
         } catch (error: any) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: error?.response?.data?.message || "Tài khoản hoặc mật khẩu không đúng",
             });
         }
-    }, [username, password, handleAuthSuccess]);
+    }, [username, password, handleAuthSuccess, toast]);
 
     const handleRegisterSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         if (registerPassword.length < 6) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Mật khẩu phải có ít nhất 6 ký tự",
@@ -90,7 +90,7 @@ const LoginForm = () => {
         }
 
         if (registerPassword !== registerConfirmPassword) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Mật khẩu nhập lại không khớp",
@@ -104,24 +104,23 @@ const LoginForm = () => {
             if (response.status === "success") {
                 handleAuthSuccess(response.data, "Đăng ký thành công !");
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Lỗi",
                     detail: response.message || "Đăng ký thất bại!",
                 });
             }
         } catch (error: any) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: error?.response?.data?.message || "Tài khoản đã tồn tại",
             });
         }
-    }, [registerUsername, registerPassword, registerConfirmPassword, handleAuthSuccess]);
+    }, [registerPassword, registerConfirmPassword, registerUsername, toast, handleAuthSuccess]);
 
     return (
         <div className='login-container'>
-            <Toast ref={toast} />
             <div className="login-bg">
                 <img src={bg} alt="bg" />
             </div>

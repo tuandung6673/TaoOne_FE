@@ -1,23 +1,20 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox } from "primereact/checkbox";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputText } from "primereact/inputtext";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
+import { Button, Checkbox, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { AllRouteType } from "../../../core/routing/routes";
 import { DropdownInterface, ItemDetail } from "../types";
 import { catalogApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import { DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import FilterPopover from "../../../shared/ui/FilterPopover";
+import RowActionMenu from "../../../shared/ui/RowActionMenu";
+import SearchBox from "../../../shared/ui/SearchBox";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Watch.scss";
-
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 
 const CATEGORY_LABELS: Record<string, string> = {
     [AllRouteType.watch]: "Apple Watch",
@@ -35,9 +32,9 @@ const STATUS_OPTIONS = [
 
 function Watch() {
     const navigate = useNavigate();
-    const toast = useRef<Toast>(null);
-    const op = useRef<OverlayPanel>(null);
-    const op2 = useRef<OverlayPanel>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
+    const [filterOpen, setFilterOpen] = useState(false);
     const { categoryName } = useParams<{ categoryName?: string }>();
     const [slideParams, setSlideParams] = useState({
         category_code: "",
@@ -53,7 +50,6 @@ function Watch() {
     const [first, setFirst] = useState(0);
     const [rows, setRows] = useState(50);
     const [selectCtg, setSelectCtg] = useState<string | null>(null);
-    const [selectedId, setSelectedId] = useState<string>();
     const [listCtg, setListCtg] = useState<DropdownInterface[]>([]);
     const [selectStatus, setSelectStatus] = useState<number | null>(null);
 
@@ -150,20 +146,8 @@ function Watch() {
         );
     }, []);
 
-    const optionsTemplate = useCallback((rowData: ItemDetail) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op.current?.toggle(e);
-                setSelectedId(rowData.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
     const showStatusTemplate = useCallback((product: ItemDetail) => (
-        <Checkbox checked={String(product.status) === "1"}></Checkbox>
+        <Checkbox checked={String(product.status) === "1"} />
     ), []);
 
     const searchHandler = useCallback(() => {
@@ -176,41 +160,35 @@ function Watch() {
         }));
     }, [searchValue]);
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
-
-    const changeStatusHanlder = useCallback((e: DropdownChangeEvent) => {
-        setSelectStatus(e.value);
+    const changeStatusHanlder = useCallback((value: number) => {
+        setSelectStatus(value);
         // Điều kiện lọc đổi thì xem lại từ trang đầu.
         setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
             offSet: 0,
-            status: e.value,
+            status: value,
         }));
-        op2.current?.toggle(e.originalEvent);
+        setFilterOpen(false);
     }, []);
 
-    const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
-        setSelectCtg(e.value);
+    const changeCtgHanlder = useCallback((value?: string) => {
+        setSelectCtg(value ?? null);
         // Điều kiện lọc đổi thì xem lại từ trang đầu.
         setFirst(0);
         setSlideParams((prevParams) => ({
             ...prevParams,
             offSet: 0,
-            category_detail_id: e.value ? e.value : "",
+            category_detail_id: value ? value : "",
         }));
-        op2.current?.toggle(e.originalEvent);
+        setFilterOpen(false);
     }, []);
 
-    const deleteProduct = useCallback(async () => {
+    const deleteProduct = useCallback(async (id?: string) => {
         try {
-            const response = await catalogApi.deleteProduct(selectedId || "");
+            const response = await catalogApi.deleteProduct(id || "");
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thông báo",
                     detail: "Xóa bản ghi thành công !",
@@ -218,7 +196,7 @@ function Watch() {
                 });
                 fetchWatch(slideParams);
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: "Không thành công !",
@@ -226,36 +204,36 @@ function Watch() {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedId, slideParams, fetchWatch]);
+    }, [toast, fetchWatch, slideParams]);
 
-    const confirmDelete = useCallback(() => {
+    const confirmDelete = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: deleteProduct,
+            accept: () => deleteProduct(id),
         });
-    }, [deleteProduct]);
+    }, [confirmDialog, deleteProduct]);
 
     const handleAdd = useCallback(() => {
         const currentPath = window.location.pathname;
         navigate(`${currentPath}/them-moi`);
     }, [navigate]);
 
-    const handleEdit = useCallback(() => {
+    const handleEdit = useCallback((id?: string) => {
         const currentPath = window.location.pathname;
-        navigate(`${currentPath}/${selectedId}`);
-    }, [navigate, selectedId]);
+        navigate(`${currentPath}/${id}`);
+    }, [navigate]);
 
     const columns: TableColumnsType<ItemDetail> = [
         { title: "Hình ảnh", render: (_, row) => imageBodyTemplate(row) },
@@ -265,16 +243,24 @@ function Watch() {
         { title: "Giá bán", render: (_, row) => priceFormatTemplate(row, "salePrice") },
         { title: "Giá niêm yết", render: (_, row) => priceFormatTemplate(row, "price") },
         { title: "Hiển thị", render: (_, row) => showStatusTemplate(row) },
-        { title: "Tùy chọn", render: (_, row) => optionsTemplate(row) }
+        {
+            title: "Tùy chọn",
+            render: (_, row) => (
+                <RowActionMenu
+                    actions={[
+                        { key: "edit", icon: <EditOutlined />, label: "Chỉnh sửa", onClick: () => handleEdit(row.id) },
+                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDelete(row.id) }
+                    ]}
+                />
+            )
+        }
     ];
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="wrapper">
                 <div className="header">
-                    <BreadCrumb model={items} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={items} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
@@ -283,59 +269,37 @@ function Watch() {
                             </div>
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
-                            <div className="search-btn flex">
-                                <InputText
-                                    placeholder="Nhập nội dung tìm kiếm"
-                                    value={searchValue}
-                                    onKeyDown={handleKeyDown}
-                                    onChange={(e) =>
-                                        setSearchValue(e.target.value)
-                                    }
+                            <SearchBox
+                                placeholder="Nhập nội dung tìm kiếm"
+                                value={searchValue}
+                                onChange={setSearchValue}
+                                onSearch={searchHandler}
+                            />
+                            <FilterPopover open={filterOpen} onOpenChange={setFilterOpen}>
+                                <div className="pb-1">
+                                    Loại chi tiết
+                                </div>
+                                <Select
+                                    value={selectCtg ?? undefined}
+                                    onChange={changeCtgHanlder}
+                                    options={listCtg}
+                                    allowClear
+                                    placeholder="Lựa chọn"
+                                    className="w-full"
                                 />
-                                <Button
-                                    onClick={searchHandler}
-                                    icon="pi pi-search"
+                                <div className="pt-3 pb-1">Trạng thái</div>
+                                <Select
+                                    value={selectStatus ?? undefined}
+                                    onChange={changeStatusHanlder}
+                                    options={STATUS_OPTIONS}
+                                    placeholder="Lựa chọn"
+                                    className="w-full"
                                 />
-                            </div>
-                            <div
-                                className="filter-btn"
-                                onClick={(e) => op2.current?.toggle(e)}
-                            >
-                                <Button label="Bộ lọc" icon="pi pi-sliders-h" />
-                                <OverlayPanel ref={op2}>
-                                    <div
-                                        className="search_advance"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="pb-1">
-                                            Loại chi tiết
-                                        </div>
-                                        <Dropdown
-                                            value={selectCtg}
-                                            onChange={changeCtgHanlder}
-                                            options={listCtg}
-                                            showClear
-                                            placeholder="Lựa chọn"
-                                            className="w-full"
-                                        // onClick={(e) => e.stopPropagation()}
-                                        />
-                                        <div className="pt-3 pb-1">Trạng thái</div>
-                                        <Dropdown
-                                            value={selectStatus}
-                                            onChange={changeStatusHanlder}
-                                            options={STATUS_OPTIONS}
-                                            placeholder="Lựa chọn"
-                                            className="w-full"
-                                        />
-                                    </div>
-                                </OverlayPanel>
-                            </div>
+                            </FilterPopover>
                             <div className="add-btn">
-                                <Button
-                                    label="Thêm mới"
-                                    icon="pi pi-plus"
-                                    onClick={handleAdd}
-                                />
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleAdd}>
+                                    Thêm mới
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -360,20 +324,6 @@ function Watch() {
                     </div>
                 </div>
             </div>
-            <OverlayPanel ref={op}>
-                <div className="sort_option" onClick={handleEdit}>
-                    <span className="mr-2">
-                        <i className="pi pi-pencil"></i>
-                    </span>
-                    Chỉnh sửa
-                </div>
-                <div className="sort_option" onClick={confirmDelete}>
-                    <span className="mr-2">
-                        <i className="pi pi-trash text-red-500"></i>
-                    </span>
-                    Xóa
-                </div>
-            </OverlayPanel>
         </>
     );
 }

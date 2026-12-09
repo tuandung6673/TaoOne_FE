@@ -1,18 +1,31 @@
-import { Button } from "primereact/button";
-import { InputText } from "primereact/inputtext";
-import { Toast } from "primereact/toast";
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+    ArrowLeftOutlined,
+    CloseCircleOutlined,
+    CloseOutlined,
+    CreditCardOutlined,
+    DeleteOutlined,
+    MinusOutlined,
+    PlusOutlined,
+    ShoppingCartOutlined,
+    ShoppingOutlined,
+    TagOutlined,
+    WarningOutlined,
+} from "@ant-design/icons";
+import { Button, Input } from "antd";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../state/CartContext";
 import { useVoucher } from "../state/VoucherContext";
 import { formatNumber } from "../../../shared/utils/format";
+import { useToast } from "../../../shared/ui/useToast";
+import CyanTheme from "../../../core/theme/CyanTheme";
 import "./cart.scss";
 
 function Cart() {
     const { cartItems, removeFromCart, updateQuantity, getCartTotal, clearCart } = useCart();
     const { appliedCode, result: voucherResult, loading: voucherLoading, error: voucherError, discountAmount, applyVoucher, clearVoucher } = useVoucher();
     const [voucherInput, setVoucherInput] = useState("");
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const navigate = useNavigate();
 
     const ineligibleReasonByProductId = useMemo(() => {
@@ -36,16 +49,16 @@ function Cart() {
 
     const handleRemoveItem = useCallback((itemId: string, size?: string) => {
         removeFromCart(itemId, size);
-        toast.current?.show({
+        toast.show({
             severity: "info",
             summary: "Đã xóa",
             detail: "Sản phẩm đã được xóa khỏi giỏ hàng",
         });
-    }, [removeFromCart]);
+    }, [removeFromCart, toast]);
 
     const handleCheckout = useCallback(() => {
         if (cartItems.length === 0) {
-            toast.current?.show({
+            toast.show({
                 severity: "warn",
                 summary: "Thông báo",
                 detail: "Giỏ hàng trống!",
@@ -56,31 +69,33 @@ function Cart() {
         // For now, navigate to payment with the first item
         // In a real app, you might want to create a multi-item checkout
         navigate("/thanh-toan-gio-hang");
-    }, [cartItems.length, navigate]);
+    }, [cartItems.length, navigate, toast]);
 
     const handleClearCart = useCallback(() => {
         clearCart();
-        toast.current?.show({
+        toast.show({
             severity: "info",
             summary: "Đã xóa",
             detail: "Đã xóa tất cả sản phẩm khỏi giỏ hàng",
         });
-    }, [clearCart]);
+    }, [clearCart, toast]);
 
     if (cartItems.length === 0) {
         return (
             <div className="cart_empty">
-                <Toast ref={toast} />
                 <div className="empty_content">
-                    <i className="pi pi-shopping-bag"></i>
+                    <ShoppingOutlined />
                     <h2>Giỏ hàng trống</h2>
                     <p>Bạn chưa có sản phẩm nào trong giỏ hàng. Hãy khám phá các sản phẩm tuyệt vời của chúng tôi!</p>
-                    <Button 
-                        label="Tiếp tục mua sắm" 
-                        icon="pi pi-arrow-left"
+                    <Button
+                        type="primary"
+                        block
+                        icon={<ArrowLeftOutlined />}
                         onClick={() => navigate("/")}
-                        className="continue_shopping"
-                    />
+                        className="shop-btn continue_shopping"
+                    >
+                        Tiếp tục mua sắm
+                    </Button>
                 </div>
             </div>
         );
@@ -88,10 +103,9 @@ function Cart() {
 
     return (
         <div className="cart_container">
-            <Toast ref={toast} />
             <div className="cart_header">
                 <div className="cart_header_title">
-                    <i className="pi pi-shopping-cart"></i>
+                    <ShoppingCartOutlined />
                     Giỏ hàng của bạn
                 </div>
                 <div className="cart_header_actions">
@@ -99,7 +113,7 @@ function Cart() {
                         className="clear_btn"
                         onClick={handleClearCart}
                     >
-                        <i className="pi pi-trash"></i>
+                        <DeleteOutlined />
                         Xóa tất cả
                     </button>
                 </div>
@@ -129,7 +143,7 @@ function Cart() {
                                 </div>
                                 {ineligibleReasonByProductId[item.id] && (
                                     <div className="item_voucher_warning">
-                                        <i className="pi pi-exclamation-triangle"></i>
+                                        <WarningOutlined />
                                         Sản phẩm này không được áp dụng mã giảm giá
                                     </div>
                                 )}
@@ -139,13 +153,13 @@ function Cart() {
                                     onClick={() => updateQuantity(item.id, item.quantity - 1, item.size)}
                                     disabled={item.quantity <= 1}
                                 >
-                                    <i className="pi pi-minus"></i>
+                                    <MinusOutlined />
                                 </button>
                                 <span>{item.quantity}</span>
                                 <button
                                     onClick={() => updateQuantity(item.id, item.quantity + 1, item.size)}
                                 >
-                                    <i className="pi pi-plus"></i>
+                                    <PlusOutlined />
                                 </button>
                             </div>
                             <div className="item_total">
@@ -153,7 +167,7 @@ function Cart() {
                             </div>
                             <div className="item_actions">
                                 <button onClick={() => handleRemoveItem(item.id, item.size)}>
-                                    <i className="pi pi-trash"></i>
+                                    <DeleteOutlined />
                                 </button>
                             </div>
                         </div>
@@ -170,42 +184,47 @@ function Cart() {
                         <span>Miễn phí</span>
                     </div>
 
-                    <div className="voucher_box">
-                        {appliedCode ? (
-                            <div className="voucher_applied">
-                                <div className="voucher_applied_info">
-                                    <i className="pi pi-tag"></i>
-                                    <span>Mã <b>{appliedCode}</b> đã áp dụng</span>
+                    <CyanTheme>
+                        <div className="voucher_box">
+                            {appliedCode ? (
+                                <div className="voucher_applied">
+                                    <div className="voucher_applied_info">
+                                        <TagOutlined />
+                                        <span>Mã <b>{appliedCode}</b> đã áp dụng</span>
+                                    </div>
+                                    <button className="voucher_remove_btn" onClick={handleRemoveVoucher}>
+                                        <CloseOutlined />
+                                    </button>
                                 </div>
-                                <button className="voucher_remove_btn" onClick={handleRemoveVoucher}>
-                                    <i className="pi pi-times"></i>
-                                </button>
-                            </div>
-                        ) : (
-                            <div className="voucher_input_row">
-                                <InputText
-                                    placeholder="Nhập mã giảm giá"
-                                    value={voucherInput}
-                                    onChange={(e) => setVoucherInput(e.target.value)}
-                                    onKeyDown={(e) => e.key === "Enter" && handleApplyVoucher()}
-                                />
-                                <Button
-                                    label="Áp dụng"
-                                    onClick={handleApplyVoucher}
-                                    loading={voucherLoading}
-                                />
-                            </div>
-                        )}
-                        {voucherError && (
-                            <div className="voucher_error">
-                                <i className="pi pi-times-circle"></i>
-                                {voucherError}
-                            </div>
-                        )}
-                        {voucherResult?.valid && voucherResult?.message && (
-                            <div className="voucher_success_message">{voucherResult.message}</div>
-                        )}
-                    </div>
+                            ) : (
+                                <div className="voucher_input_row">
+                                    <Input
+                                        placeholder="Nhập mã giảm giá"
+                                        value={voucherInput}
+                                        onChange={(e) => setVoucherInput(e.target.value)}
+                                        onKeyDown={(e) => e.key === "Enter" && handleApplyVoucher()}
+                                    />
+                                    <Button
+                                        type="primary"
+                                        className="shop-btn"
+                                        onClick={handleApplyVoucher}
+                                        loading={voucherLoading}
+                                    >
+                                        Áp dụng
+                                    </Button>
+                                </div>
+                            )}
+                            {voucherError && (
+                                <div className="voucher_error">
+                                    <CloseCircleOutlined />
+                                    {voucherError}
+                                </div>
+                            )}
+                            {voucherResult?.valid && voucherResult?.message && (
+                                <div className="voucher_success_message">{voucherResult.message}</div>
+                            )}
+                        </div>
+                    </CyanTheme>
 
                     {discountAmount > 0 && (
                         <div className="summary_item summary_discount">
@@ -222,14 +241,14 @@ function Cart() {
                         className="checkout_button"
                         onClick={handleCheckout}
                     >
-                        <i className="pi pi-credit-card"></i>
+                        <CreditCardOutlined />
                         Thanh toán ngay
                     </button>
                     <button
                         className="continue_shopping"
                         onClick={() => navigate("/")}
                     >
-                        <i className="pi pi-arrow-left"></i>
+                        <ArrowLeftOutlined />
                         Tiếp tục mua sắm
                     </button>
                 </div>

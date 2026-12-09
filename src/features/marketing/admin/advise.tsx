@@ -1,24 +1,22 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox } from "primereact/checkbox";
-import { ConfirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Toast } from "primereact/toast";
+import { Checkbox, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AdviseForm } from "../types";
 import { marketingApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import FilterPopover from "../../../shared/ui/FilterPopover";
 import "./advise.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Tư vấn" }];
 
+// Select của antd không nhận giá trị null, nên "Tất cả" dùng giá trị riêng rồi đổi về null.
+const ALL = "all";
+
 const STATUS_OPTIONS = [
-    { label: "Tất cả", value: null },
+    { label: "Tất cả", value: ALL },
     { label: "Chưa tư vấn", value: 0 },
     { label: "Đã tư vấn", value: 1 }
 ];
@@ -33,8 +31,8 @@ const submitDateTemplate = (rowData: AdviseForm) => {
 
 function Advise() {
     const [selectStatus, setSelectStatus] = useState<number | null>(null);
-    const toast = useRef<Toast>(null);
-    const op2 = useRef<OverlayPanel>(null);
+    const toast = useToast();
+    const [filterOpen, setFilterOpen] = useState(false);
     const [adviseParams, setAdviseParams] = useState({
         status: null,
         offSet: 0,
@@ -86,16 +84,17 @@ function Advise() {
         }
     }, [adviseParams, goToOffset]);
 
-    const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
-        setSelectStatus(e.value);
+    const changeCtgHanlder = useCallback((value: number | string) => {
+        const status = value === ALL ? null : Number(value);
+        setSelectStatus(status);
         // Điều kiện lọc đổi thì xem lại từ trang đầu.
         setFirst(0);
         setAdviseParams((prevParams) => ({
             ...prevParams,
             offSet: 0,
-            status: e.value,
+            status: status as any,
         }));
-        op2.current?.toggle(e.originalEvent);
+        setFilterOpen(false);
     }, []);
 
     const onPageChange = useCallback((page: number, pageSize: number) => {
@@ -119,7 +118,7 @@ function Advise() {
 
             await marketingApi.postAdvise(payload);
 
-            toast.current?.show({
+            toast.show({
                 severity: "success",
                 summary: "Đã cập nhật",
                 detail: `Trạng thái: ${nextStatus}`,
@@ -129,14 +128,14 @@ function Advise() {
             await fetchAdviseList();
         } catch (err) {
             console.error(err);
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
                 life: 2000,
             });
         }
-    }, [fetchAdviseList]);
+    }, [fetchAdviseList, toast]);
 
     const showStatusTemplate = useCallback((rowData: AdviseForm) => {
         const checked = Number(rowData.status ?? 0) === 1;
@@ -173,46 +172,31 @@ function Advise() {
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="wrapper">
                 <div className="header">
-                    <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
                             <div className="main-title flex align-items-center ml-2">Tư vấn</div>
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
-                            {/* <div className="search-btn flex">
-                                <InputText
-                                    placeholder="Nhập tên hoặc SĐT"
-                                    value={searchValue}
-                                    onChange={(e) => setSearchValue(e.target.value)}
+                            {/* <SearchBox
+                                placeholder="Nhập tên hoặc SĐT"
+                                value={searchValue}
+                                onChange={setSearchValue}
+                                onSearch={fetchAdviseList}
+                            /> */}
+                            <FilterPopover open={filterOpen} onOpenChange={setFilterOpen}>
+                                <div className="pb-1">Trạng thái</div>
+                                <Select
+                                    value={selectStatus ?? undefined}
+                                    onChange={changeCtgHanlder}
+                                    options={STATUS_OPTIONS}
+                                    placeholder="Lựa chọn"
+                                    className="w-full"
                                 />
-                                <Button icon="pi pi-search" onClick={fetchAdviseList} />
-                            </div> */}
-                            <div
-                                className="filter-btn"
-                                onClick={(e) => op2.current?.toggle(e)}
-                            >
-                                <Button label="Bộ lọc" icon="pi pi-sliders-h" />
-                                <OverlayPanel ref={op2}>
-                                    <div
-                                        className="search_advance"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="pb-1">Trạng thái</div>
-                                        <Dropdown
-                                            value={selectStatus}
-                                            onChange={changeCtgHanlder}
-                                            options={STATUS_OPTIONS}
-                                            placeholder="Lựa chọn"
-                                            className="w-full"
-                                        />
-                                    </div>
-                                </OverlayPanel>
-                            </div>
+                            </FilterPopover>
                         </div>
                     </div>
                 </div>

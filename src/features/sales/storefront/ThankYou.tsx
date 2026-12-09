@@ -1,6 +1,7 @@
 import "./ThankYou.scss";
 import { PaymentForm } from "../types";
-import { Button } from "primereact/button";
+import { CheckCircleOutlined } from "@ant-design/icons";
+import { Button } from "antd";
 import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 
@@ -41,7 +42,7 @@ function ThankYou({ paymentForm }: Props) {
             <div className="main-thank">
                 <div>
                     <span>
-                        <i className="pi pi-check-circle"></i>
+                        <CheckCircleOutlined />
                     </span>
                 </div>
                 <div>
@@ -56,7 +57,9 @@ function ThankYou({ paymentForm }: Props) {
                     {/* TáoOne sẽ sớm liên hệ với Anh/Chị để xác nhận đơn hàng này */}
                 </div>
                 <div className="button-wrapper">
-                    <Button label="Quay về Trang chủ" onClick={handleBackHome}/>
+                    <Button type="primary" block className="shop-btn" onClick={handleBackHome}>
+                        Quay về Trang chủ
+                    </Button>
                 </div>
             </div>
         </div>

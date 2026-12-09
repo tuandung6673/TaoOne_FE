@@ -1,3 +1,18 @@
+import {
+    BorderOutlined,
+    CheckOutlined,
+    CompassOutlined,
+    DislikeFilled,
+    DollarOutlined,
+    GlobalOutlined,
+    HeartFilled,
+    SafetyCertificateOutlined,
+    SafetyOutlined,
+    SearchOutlined,
+    ThunderboltFilled,
+    ToolOutlined,
+    WifiOutlined,
+} from "@ant-design/icons";
 import { useEffect } from "react";
 import { CAM_KET, QUA_TANG, SOCIAL_LINKS } from "../../../core/config/storeInfo";
 import LeadForm from "./LeadForm";
@@ -5,27 +20,27 @@ import "./PromoAppleWatch4.scss";
 
 const PAIN_POINTS = [
     {
-        icon: "pi pi-money-bill",
+        icon: <DollarOutlined />,
         title: "Không muốn bỏ hơn chục triệu",
         desc: "Apple Watch mới giá từ 7–10 triệu, quá cao cho nhu cầu cơ bản.",
     },
     {
-        icon: "pi pi-wifi",
+        icon: <WifiOutlined />,
         title: "Chỉ cần những tính năng thiết yếu",
         desc: "Theo dõi sức khoẻ, nhận thông báo, tập luyện — không cần tính năng dư thừa.",
     },
     {
-        icon: "pi pi-thumbs-down-fill",
+        icon: <DislikeFilled />,
         title: "Ngại mua hàng cũ không rõ nguồn",
         desc: "Sợ pin kém, lỗi vặt, bảo hành mập mờ, mua xong không có ai hỗ trợ.",
     },
 ];
 
 const BENEFITS = [
-    { icon: "pi pi-stop", title: "Màn hình lớn, rõ ràng", desc: "Hiển thị thông tin trực quan, dễ đọc ngay trên cổ tay." },
-    { icon: "pi pi-heart-fill", title: "Theo dõi sức khỏe toàn diện", desc: "Nhịp tim, vận động, giấc ngủ — mọi thứ một nơi." },
-    { icon: "pi pi-bolt", title: "Kết nối thông minh", desc: "Nhận cuộc gọi, tin nhắn, thông báo trực tiếp trên đồng hồ." },
-    { icon: "pi pi-verified", title: "Thiết kế vẫn rất hiện đại", desc: "Series 4 không lỗi thời — vẫn đẹp, vẫn sang, vẫn ổn định." },
+    { icon: <BorderOutlined />, title: "Màn hình lớn, rõ ràng", desc: "Hiển thị thông tin trực quan, dễ đọc ngay trên cổ tay." },
+    { icon: <HeartFilled />, title: "Theo dõi sức khỏe toàn diện", desc: "Nhịp tim, vận động, giấc ngủ — mọi thứ một nơi." },
+    { icon: <ThunderboltFilled />, title: "Kết nối thông minh", desc: "Nhận cuộc gọi, tin nhắn, thông báo trực tiếp trên đồng hồ." },
+    { icon: <SafetyCertificateOutlined />, title: "Thiết kế vẫn rất hiện đại", desc: "Series 4 không lỗi thời — vẫn đẹp, vẫn sang, vẫn ổn định." },
 ];
 
 const TIKTOK_EMBEDS: { videoId: string; embedUrl: string }[] = [
@@ -55,10 +70,10 @@ const CUSTOMER_FEEDBACK = [
 ];
 
 const PROMISE_ITEMS = [
-    { icon: "pi pi-check", title: "Cam kết đúng mô tả", desc: "Hàng thực tế đúng như mô tả, không nói quá." },
-    { icon: "pi pi-search", title: "Bao test – bao kiểm tra", desc: "Kiểm tra kỹ trước khi giao, pin tốt, mượt mà." },
-    { icon: "pi pi-wrench", title: "Hỗ trợ đổi nếu lỗi phần cứng", desc: "Phát sinh lỗi phần cứng sẽ được hỗ trợ đổi máy." },
-    { icon: "pi pi-compass", title: "Tư vấn đúng nhu cầu", desc: "Không ép mua — tư vấn thật sự phù hợp ngân sách bạn." },
+    { icon: <CheckOutlined />, title: "Cam kết đúng mô tả", desc: "Hàng thực tế đúng như mô tả, không nói quá." },
+    { icon: <SearchOutlined />, title: "Bao test – bao kiểm tra", desc: "Kiểm tra kỹ trước khi giao, pin tốt, mượt mà." },
+    { icon: <ToolOutlined />, title: "Hỗ trợ đổi nếu lỗi phần cứng", desc: "Phát sinh lỗi phần cứng sẽ được hỗ trợ đổi máy." },
+    { icon: <CompassOutlined />, title: "Tư vấn đúng nhu cầu", desc: "Không ép mua — tư vấn thật sự phù hợp ngân sách bạn." },
 ];
 
 function scrollToForm() {
@@ -162,7 +177,7 @@ function PromoAppleWatch4() {
                         {PAIN_POINTS.map((p) => (
                             <div key={p.title} className={"promo-aw4-pain-card"}>
                                 <div className={"promo-aw4-pain-icon"} aria-hidden>
-                                    <i className={p.icon} />
+                                    {p.icon}
                                 </div>
                                 <div className={"promo-aw4-pain-title"}>{p.title}</div>
                                 <div className={"promo-aw4-pain-desc"}>{p.desc}</div>
@@ -218,7 +233,7 @@ function PromoAppleWatch4() {
                         {BENEFITS.map((b) => (
                             <div key={b.title} className={"promo-aw4-benefit-card"}>
                                 <div className={"promo-aw4-benefit-icon"} aria-hidden>
-                                    <i className={b.icon} />
+                                    {b.icon}
                                 </div>
                                 <div className={"promo-aw4-benefit-title"}>{b.title}</div>
                                 <div className={"promo-aw4-benefit-desc"}>{b.desc}</div>
@@ -430,7 +445,7 @@ function PromoAppleWatch4() {
                         {PROMISE_ITEMS.map((p) => (
                             <div key={p.title} className={"promo-aw4-promise-card"}>
                                 <div className={"promo-aw4-promise-icon"} aria-hidden>
-                                    <i className={p.icon} />
+                                    {p.icon}
                                 </div>
                                 <div className={"promo-aw4-promise-title"}>{p.title}</div>
                                 <div className={"promo-aw4-promise-desc"}>{p.desc}</div>
@@ -490,21 +505,21 @@ function PromoAppleWatch4() {
                     <div className={"promo-aw4-policy-grid"}>
                         <div className={"promo-aw4-policy-card"}>
                             <div className={"promo-aw4-policy-icon"} aria-hidden>
-                                <i className="pi pi-search" />
+                                <SearchOutlined />
                             </div>
                             <div className={"promo-aw4-policy-title"}>Kiểm tra hàng trước khi thanh toán</div>
                             <div className={"promo-aw4-policy-desc"}>Mở hộp kiểm tra tình trạng sản phẩm trước khi trả tiền.</div>
                         </div>
                         <div className={"promo-aw4-policy-card"}>
                             <div className={"promo-aw4-policy-icon"} aria-hidden>
-                                <i className="pi pi-shield" />
+                                <SafetyOutlined />
                             </div>
                             <div className={"promo-aw4-policy-title"}>Bảo hành rõ ràng</div>
                             <div className={"promo-aw4-policy-desc"}>Bảo hành minh bạch, hỗ trợ đổi nếu lỗi phần cứng.</div>
                         </div>
                         <div className={"promo-aw4-policy-card"}>
                             <div className={"promo-aw4-policy-icon"} aria-hidden>
-                                <i className="pi pi-globe" />
+                                <GlobalOutlined />
                             </div>
                             <div className={"promo-aw4-policy-title"}>Giao hàng toàn quốc</div>
                             <div className={"promo-aw4-policy-desc"}>Ship COD toàn quốc — nhận hàng rồi mới thanh toán.</div>

@@ -1,11 +1,12 @@
-import { Button } from "primereact/button";
-import { Toast } from "primereact/toast";
-import { useCallback, useRef, useState } from "react";
+import { EyeInvisibleOutlined, EyeOutlined } from "@ant-design/icons";
+import { Button } from "antd";
+import { useCallback, useState } from "react";
 import { accountApi } from "../api";
+import { useToast } from "../../../shared/ui/useToast";
 import "./ChangePassword.scss";
 
 function ChangePassword() {
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const [oldPassword, setOldPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -18,7 +19,7 @@ function ChangePassword() {
         event.preventDefault();
 
         if (newPassword.length < 6) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Mật khẩu mới phải có ít nhất 6 ký tự",
@@ -27,7 +28,7 @@ function ChangePassword() {
         }
 
         if (newPassword !== confirmPassword) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Mật khẩu mới nhập lại không khớp",
@@ -44,7 +45,7 @@ function ChangePassword() {
             if (response?.status && response.status !== "success") {
                 throw new Error(response.message || "change password failed");
             }
-            toast.current?.show({
+            toast.show({
                 severity: "success",
                 summary: "Thành công",
                 detail: "Đổi mật khẩu thành công",
@@ -53,7 +54,7 @@ function ChangePassword() {
             setNewPassword("");
             setConfirmPassword("");
         } catch (error: any) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: error?.response?.data?.message || "Mật khẩu cũ không đúng",
@@ -61,11 +62,10 @@ function ChangePassword() {
         } finally {
             setSaving(false);
         }
-    }, [oldPassword, newPassword, confirmPassword]);
+    }, [newPassword, confirmPassword, toast, oldPassword]);
 
     return (
         <div className="change-password">
-            <Toast ref={toast} />
             <h2>Đổi mật khẩu</h2>
             <form onSubmit={handleSubmit}>
                 <div className="form-group">
@@ -85,7 +85,7 @@ function ChangePassword() {
                             onClick={() => setShowOldPassword((prev) => !prev)}
                             aria-label={showOldPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                         >
-                            <i className={showOldPassword ? "pi pi-eye-slash" : "pi pi-eye"}></i>
+                            {showOldPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                         </button>
                     </div>
                 </div>
@@ -107,7 +107,7 @@ function ChangePassword() {
                             onClick={() => setShowNewPassword((prev) => !prev)}
                             aria-label={showNewPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                         >
-                            <i className={showNewPassword ? "pi pi-eye-slash" : "pi pi-eye"}></i>
+                            {showNewPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                         </button>
                     </div>
                 </div>
@@ -129,11 +129,13 @@ function ChangePassword() {
                             onClick={() => setShowConfirmPassword((prev) => !prev)}
                             aria-label={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                         >
-                            <i className={showConfirmPassword ? "pi pi-eye-slash" : "pi pi-eye"}></i>
+                            {showConfirmPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
                         </button>
                     </div>
                 </div>
-                <Button type="submit" label="Đổi mật khẩu" loading={saving} />
+                <Button type="primary" htmlType="submit" className="shop-btn" loading={saving}>
+                    Đổi mật khẩu
+                </Button>
             </form>
         </div>
     );

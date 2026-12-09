@@ -1,10 +1,7 @@
-import { BreadCrumb } from "primereact/breadcrumb";
-import { MenuItem } from "primereact/menuitem";
-import { Button } from "primereact/button";
-import { TabPanel, TabView } from "primereact/tabview";
-import { Toast } from "primereact/toast";
+import { ShoppingCartOutlined, ShoppingOutlined, StarFilled } from "@ant-design/icons";
+import { Button, Tabs } from "antd";
 import queryString from "query-string";
-import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import Zoom from "react-medium-image-zoom";
 import "react-medium-image-zoom/dist/styles.css";
 import { useNavigate, useParams } from "react-router-dom";
@@ -20,9 +17,10 @@ import saleLogo from "../assets/sale_tag_2.png";
 import { catalogApi } from "../api";
 import StarRating from "../../../shared/ui/StarRating";
 import ProductItem from "./ProductItem";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb, { BreadcrumbEntry } from "../../../shared/ui/AppBreadcrumb";
 import "./ProductDetail.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "/" };
 const REVIEWS_TAB_INDEX = 3;
 
 const RELATED_PRODUCTS_BREAKPOINTS = {
@@ -66,14 +64,14 @@ interface Props {
 }
 
 function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: Props) {
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     const navigate = useNavigate();
     const [detailData, setDetailData] = useState<ItemDetail>(new ItemDetail());
     const [relatedProducts, setRelatedProducts] = useState<ItemDetail[]>([]);
     const [mainImage, setMainImage] = useState<string>();
     const [selectedSize, setSelectedSize] = useState<string>("");
     const { categoryName, itemId } = useParams();
-    const [breadcrumbItems, setBreadcrumbItems] = useState<MenuItem[]>([]);
+    const [breadcrumbItems, setBreadcrumbItems] = useState<BreadcrumbEntry[]>([]);
     const [activeTabIndex, setActiveTabIndex] = useState(0);
 
     const categoryBreadcrumbItems = useMemo(
@@ -156,11 +154,11 @@ function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: P
     }, [itemId]);
 
     useEffect(() => {
-        const newBreadcrumbItems = [
-            ...categoryBreadcrumbItems,
+        const newBreadcrumbItems: BreadcrumbEntry[] = [
+            ...categoryBreadcrumbItems.filter((item) => item.visible),
             {
                 label: detailData.category_detail_name,
-                command: () => {
+                onClick: () => {
                     navigate(
                         `/${detailData.category_code}?ctgDetail=${detailData.category_detail_id}`
                     );
@@ -197,20 +195,19 @@ function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: P
             size: selectedSize,
         });
 
-        toast.current?.show({
+        toast.show({
             severity: "success",
             summary: "Thành công",
             detail: "Đã thêm sản phẩm vào giỏ hàng!",
         });
-    }, [onAddToCart, detailData, selectedSize]);
+    }, [detailData.id, detailData.name, detailData.price, detailData.salePrice, detailData.img, detailData.category_code, detailData.category_detail_name, onAddToCart, selectedSize, toast]);
 
     return (
         <div className="product">
-            <Toast ref={toast} />
             <div className="product1">
                 <div className="product_up">
                     <div className="breadcrumb_mb p-0">
-                        <BreadCrumb model={breadcrumbItems} home={HOME_BREADCRUMB} />
+                        <AppBreadcrumb items={breadcrumbItems} homeUrl="/" />
                     </div>
                     <div className="product_left">
                         <div className="product_left2">
@@ -257,7 +254,7 @@ function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: P
                     </div>
                     <div className="product_right">
                         <div className="breadcrumb">
-                            <BreadCrumb model={breadcrumbItems} home={HOME_BREADCRUMB} />
+                            <AppBreadcrumb items={breadcrumbItems} homeUrl="/" />
                         </div>
                         {detailData.name && (
                             <div className="product_name">
@@ -301,29 +298,26 @@ function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: P
                         )}
                         <div className="product_action">
                             <div className="cart" onClick={buynow}>
-                                <Button
-                                    label="Mua ngay"
-                                    icon="pi pi-shopping-cart"
-                                />
+                                <Button type="primary" block className="shop-btn" icon={<ShoppingCartOutlined />}>
+                                    Mua ngay
+                                </Button>
                             </div>
                             <div className="bag" onClick={bagnow}>
-                                <Button
-                                    label="Thêm giỏ hàng"
-                                    icon="pi pi-shopping-bag"
-                                />
+                                <Button type="primary" block className="shop-btn" icon={<ShoppingOutlined />}>
+                                    Thêm giỏ hàng
+                                </Button>
                             </div>
                         </div>
                         <div className="status">
                             {CAM_KET.map((item) => (
                                 <div className="status_item" key={item}>
-                                    <span className="status_icon pi pi pi-star-fill"></span>
+                                    <StarFilled className="status_icon" />
                                     <span className="status_value">{item}</span>
                                 </div>
                             ))}
                         </div>
                         <div className="gift">
                             <div className="gift_header">
-                                {/* <i className="pi pi-ticket"></i> */}
                                 <span>
                                     <img
                                         className="gift_icon"
@@ -347,45 +341,65 @@ function ProductDetail({ onAddToCart, rating, renderReviews, renderLeadForm }: P
 
             <div className="product2">
                 <div className="product_down">
-                    <TabView activeIndex={activeTabIndex} onTabChange={(e) => setActiveTabIndex(e.index)}>
-                        <TabPanel header="Mô tả">
-                            <div
-                                className="descrip"
-                                dangerouslySetInnerHTML={{
-                                    __html: detailData.description || "",
-                                }}
-                            ></div>
-                        </TabPanel>
-                        <TabPanel header="Thông số kĩ thuật">
-                            <div
-                                className="descrip"
-                                dangerouslySetInnerHTML={{
-                                    __html: detailData.specs || "",
-                                }}
-                            ></div>
-                        </TabPanel>
-                        <TabPanel header="Sản phẩm tương tự">
-                            {relatedProducts.length > 0 && (
-                                <div className="related_products">
-                                    <div className="related_inner">
-                                        <Swiper
-                                            breakpoints={RELATED_PRODUCTS_BREAKPOINTS}
-                                            modules={SWIPER_MODULES}
-                                        >
-                                            {relatedProducts.map((item: ItemDetail, index: number) => (
-                                                <SwiperSlide key={index}>
-                                                    <ProductItem productItem={item} />
-                                                </SwiperSlide>
-                                            ))}
-                                        </Swiper>
+                    <Tabs
+                        className="product-tabs"
+                        centered
+                        // Chỉ dựng nội dung của tab đang mở, như trước.
+                        destroyOnHidden
+                        activeKey={String(activeTabIndex)}
+                        onChange={(key) => setActiveTabIndex(Number(key))}
+                        items={[
+                            {
+                                key: "0",
+                                label: "Mô tả",
+                                children: (
+                                    <div
+                                        className="descrip"
+                                        dangerouslySetInnerHTML={{
+                                            __html: detailData.description || "",
+                                        }}
+                                    ></div>
+                                ),
+                            },
+                            {
+                                key: "1",
+                                label: "Thông số kĩ thuật",
+                                children: (
+                                    <div
+                                        className="descrip"
+                                        dangerouslySetInnerHTML={{
+                                            __html: detailData.specs || "",
+                                        }}
+                                    ></div>
+                                ),
+                            },
+                            {
+                                key: "2",
+                                label: "Sản phẩm tương tự",
+                                children: relatedProducts.length > 0 && (
+                                    <div className="related_products">
+                                        <div className="related_inner">
+                                            <Swiper
+                                                breakpoints={RELATED_PRODUCTS_BREAKPOINTS}
+                                                modules={SWIPER_MODULES}
+                                            >
+                                                {relatedProducts.map((item: ItemDetail, index: number) => (
+                                                    <SwiperSlide key={index}>
+                                                        <ProductItem productItem={item} />
+                                                    </SwiperSlide>
+                                                ))}
+                                            </Swiper>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </TabPanel>
-                        <TabPanel header={`Đánh giá (${rating.total_count})`}>
-                            {renderReviews(detailData.id)}
-                        </TabPanel>
-                    </TabView>
+                                ),
+                            },
+                            {
+                                key: String(REVIEWS_TAB_INDEX),
+                                label: `Đánh giá (${rating.total_count})`,
+                                children: renderReviews(detailData.id),
+                            },
+                        ]}
+                    />
                 </div>
             </div>
         </div>

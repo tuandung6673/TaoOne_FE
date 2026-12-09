@@ -1,10 +1,9 @@
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Dropdown } from "primereact/dropdown";
-import { FileUpload, FileUploadSelectEvent } from "primereact/fileupload";
-import { Toast } from "primereact/toast";
-import { useCallback, useRef, useState } from "react";
+import { CloseOutlined, CloudUploadOutlined, DownloadOutlined, UploadOutlined } from "@ant-design/icons";
+import { Button, Select, Tag, Upload } from "antd";
+import { useCallback, useState } from "react";
 import { reportingApi } from "../api";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 import "./Import.scss";
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
@@ -18,24 +17,39 @@ const YEAR_OPTIONS = Array.from({ length: 6 }, (_, i) => {
     return { label: String(year), value: year };
 });
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Import" }];
+const MAX_FILE_SIZE = 10000000;
+
+const formatFileSize = (bytes: number) => {
+    if (bytes < 1000) return `${bytes} B`;
+    if (bytes < 1000000) return `${(bytes / 1000).toFixed(1)} KB`;
+    return `${(bytes / 1000000).toFixed(1)} MB`;
+};
 
 function Import() {
-    const toast = useRef<Toast>(null);
-    const fileUploadRef = useRef<FileUpload>(null);
+    const toast = useToast();
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
     const [year, setYear] = useState<number>(CURRENT_YEAR);
     const [uploading, setUploading] = useState(false);
 
-    const handleSelectFile = useCallback((e: FileUploadSelectEvent) => {
-        setSelectedFile(e.files[0] ?? null);
-    }, []);
+    // Chỉ giữ file lại, bấm "Import" mới gửi lên.
+    const handleSelectFile = useCallback((file: File) => {
+        if (file.size > MAX_FILE_SIZE) {
+            toast.show({
+                severity: "error",
+                summary: "File quá lớn",
+                detail: `${file.name}: dung lượng tối đa là 10 MB`,
+                life: 3000
+            });
+        } else {
+            setSelectedFile(file);
+        }
+        return Upload.LIST_IGNORE;
+    }, [toast]);
 
     const handleClearFile = useCallback(() => {
         setSelectedFile(null);
-        fileUploadRef.current?.clear();
     }, []);
 
     const handleDownloadTemplate = useCallback(async () => {
@@ -50,18 +64,18 @@ function Import() {
             link.remove();
             window.URL.revokeObjectURL(url);
         } catch (error) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể tải file mẫu. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, []);
+    }, [toast]);
 
     const handleImport = useCallback(async () => {
         if (!selectedFile) {
-            toast.current?.show({
+            toast.show({
                 severity: "warn",
                 summary: "Chưa chọn file",
                 detail: "Vui lòng chọn file để import",
@@ -73,7 +87,7 @@ function Import() {
         setUploading(true);
         try {
             await reportingApi.uploadSaleRecordFile(selectedFile, month, year);
-            toast.current?.show({
+            toast.show({
                 severity: "success",
                 summary: "Import thành công",
                 detail: "File đã được tải lên thành công",
@@ -81,7 +95,7 @@ function Import() {
             });
             handleClearFile();
         } catch (error) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể import file. Vui lòng thử lại.",
@@ -90,13 +104,12 @@ function Import() {
         } finally {
             setUploading(false);
         }
-    }, [selectedFile, month, year, handleClearFile]);
+    }, [selectedFile, toast, month, year, handleClearFile]);
 
     return (
         <div className="wrapper import-admin">
-            <Toast ref={toast} />
             <div className="header">
-                <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                 <div className="grid">
                     <div className="col-6 header-left flex">
                         <div className="empty"></div>
@@ -104,11 +117,14 @@ function Import() {
                     </div>
                     <div className="col-6 header-right flex align-items-center justify-content-end">
                         <Button
-                            label="Tải file mẫu"
-                            icon="pi pi-download"
-                            className="p-button-outlined"
+                            block
+                            color="primary"
+                            variant="outlined"
+                            icon={<DownloadOutlined />}
                             onClick={handleDownloadTemplate}
-                        />
+                        >
+                            Tải file mẫu
+                        </Button>
                     </div>
                 </div>
             </div>
@@ -119,20 +135,20 @@ function Import() {
                     <div className="grid">
                         <div className="col-12 md:col-3">
                             <label className="import-label">Tháng</label>
-                            <Dropdown
+                            <Select
                                 value={month}
                                 options={MONTH_OPTIONS}
-                                onChange={(e) => setMonth(e.value)}
+                                onChange={setMonth}
                                 className="w-full"
                                 placeholder="Chọn tháng"
                             />
                         </div>
                         <div className="col-12 md:col-3">
                             <label className="import-label">Năm</label>
-                            <Dropdown
+                            <Select
                                 value={year}
                                 options={YEAR_OPTIONS}
-                                onChange={(e) => setYear(e.value)}
+                                onChange={setYear}
                                 className="w-full"
                                 placeholder="Chọn năm"
                             />
@@ -142,41 +158,64 @@ function Import() {
 
                 <div className="import-section">
                     <div className="import-section-title">2. Chọn file dữ liệu</div>
-                    <FileUpload
-                        ref={fileUploadRef}
-                        name="importFile"
-                        accept=".xlsx,.xls,.csv"
-                        maxFileSize={10000000}
-                        customUpload
-                        auto={false}
-                        chooseLabel="Chọn file"
-                        onSelect={handleSelectFile}
-                        onClear={() => setSelectedFile(null)}
-                        emptyTemplate={
+                    {selectedFile ? (
+                        <div className="import-file flex align-items-center justify-content-between">
+                            <div>
+                                <div>{selectedFile.name}</div>
+                                <div className="mt-2">
+                                    <span className="mr-2">{formatFileSize(selectedFile.size)}</span>
+                                    <Tag className="app-tag" color="#f97316">Chờ import</Tag>
+                                </div>
+                            </div>
+                            <Button
+                                type="text"
+                                danger
+                                shape="circle"
+                                icon={<CloseOutlined />}
+                                aria-label="Bỏ file"
+                                onClick={handleClearFile}
+                                disabled={uploading}
+                            />
+                        </div>
+                    ) : (
+                        <Upload.Dragger
+                            name="importFile"
+                            accept=".xlsx,.xls,.csv"
+                            maxCount={1}
+                            showUploadList={false}
+                            beforeUpload={handleSelectFile}
+                        >
                             <div className="import-dropzone">
-                                <i className="pi pi-cloud-upload import-dropzone-icon"></i>
-                                <p className="m-0">Kéo thả file vào đây hoặc bấm "Chọn file"</p>
+                                <CloudUploadOutlined className="import-dropzone-icon" />
+                                <p className="m-0">Kéo thả file vào đây hoặc bấm để chọn file</p>
                                 <p className="m-0 import-dropzone-hint">Định dạng hỗ trợ: .xlsx, .xls, .csv</p>
                             </div>
-                        }
-                    />
+                        </Upload.Dragger>
+                    )}
                 </div>
 
                 <div className="import-actions flex justify-content-end">
                     <Button
-                        label="Hủy"
-                        icon="pi pi-times"
-                        className="p-button-text mr-2"
+                        block
+                        color="primary"
+                        variant="text"
+                        icon={<CloseOutlined />}
+                        className="mr-2"
                         onClick={handleClearFile}
                         disabled={!selectedFile || uploading}
-                    />
+                    >
+                        Hủy
+                    </Button>
                     <Button
-                        label="Import"
-                        icon="pi pi-upload"
+                        block
+                        type="primary"
+                        icon={<UploadOutlined />}
                         onClick={handleImport}
                         disabled={!selectedFile}
                         loading={uploading}
-                    />
+                    >
+                        Import
+                    </Button>
                 </div>
             </div>
         </div>

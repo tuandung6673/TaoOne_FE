@@ -148,6 +148,20 @@
     display: none;
 }
 
+// Cỡ biểu tượng như trước, không phụ thuộc cỡ chữ của nút bao ngoài.
+// Biểu tượng antd có lề trong lớn hơn nên đặt 18px cho nhìn bằng trước.
+.user-header-item > .anticon {
+    font-size: 18px;
+}
+
+.user-header-item-quantity-overlay button > .anticon,
+.user-header-remove-item-overlay > .anticon,
+.user-header-search-submit > .anticon,
+.user-header-search-close > .anticon,
+.user-header-cart-mobile-button > .anticon {
+    font-size: 16px;
+}
+
 // Account entry point
 .user-header-account-item {
     cursor: pointer;
@@ -178,15 +192,16 @@
 }
 
 // Cart OverlayPanel Styles - Desktop Only
-.user-header-cart-overlay-panel {
-    max-width: 450px !important;
-    width: 80vw !important;
+.ant-popover.user-header-cart-overlay-panel {
+    max-width: 450px;
+    width: 80vw;
 
-    .p-overlaypanel-content {
-        padding: 0 !important;
-        border-radius: 12px !important;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3) !important;
-        border: none !important;
+    .ant-popover-inner {
+        padding: 0;
+        border-radius: 6px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        background: var(--bg-overlay);
     }
 }
 
@@ -195,6 +210,8 @@
     border-radius: 12px;
     max-height: 60vh;
     overflow-y: auto;
+    font-size: 1rem;
+    line-height: normal;
 }
 
 .user-header-cart-overlay-header {
@@ -217,7 +234,7 @@
     text-align: center;
     color: var(--text-secondary);
 
-    i {
+    > .anticon {
         font-size: 2.5rem;
         color: var(--text-muted);
         margin-bottom: 12px;
@@ -318,7 +335,7 @@
         }
     }
 
-    span {
+    > span {
         font-weight: 600;
         min-width: 16px;
         text-align: center;
@@ -333,7 +350,7 @@
     align-items: flex-end;
     gap: 10px;
 
-    span {
+    > span {
         font-size: 14px;
         font-weight: 700;
         color: var(--text-primary);
@@ -647,8 +664,8 @@
         .user-header-item {
             height: 36px;
             width: 36px;
-            i {
-                font-size: 15px;
+            > .anticon {
+                font-size: 17px;
             }
         }
         .user-header-cart-badge {

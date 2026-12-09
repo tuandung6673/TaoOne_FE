@@ -20,14 +20,20 @@ input[type="file"] {
             }
         }
         
-        .p-button {
+        .ant-btn.ant-btn.ant-btn {
             margin-top: 0.5rem;
             background: #007bff;
             border-color: #007bff;
-            
+            color: #ffffff;
+
             &:hover {
                 background: #0056b3;
                 border-color: #0056b3;
+            }
+
+            &:disabled,
+            &.ant-btn-loading {
+                opacity: 0.6;
             }
         }
     }
@@ -40,18 +46,17 @@ input[type="file"] {
 
 .description {
     padding: 0.5rem;
-    .p-tabview-nav {
-        justify-content: start;
+
+    .ant-tabs-tab {
+        font-weight: 700;
+        padding: 1.1rem 1.25rem;
+    }
+
+    .ant-tabs-tab + .ant-tabs-tab {
+        margin-left: 0;
     }
 }
 
-.p-dropdown {
-    height: 40px;
-}
-
-.p-inputtext {
-    height: 40px;
-}
 .sub-image {
     position: relative;
     height: 90px;
@@ -87,11 +92,4 @@ input[type="file"] {
 
 .sub-image:hover .delete-button {
     display: flex;
-}
-
-.p-multiselect {
-    height: 40px;
-    .p-multiselect-token {
-        padding: 0.2rem 0.75rem;
-    }
 }

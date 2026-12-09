@@ -133,11 +133,6 @@
         transform: scale(1.1);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
     }
-
-    .p-button-icon {
-        color: #333;
-        font-size: 14px;
-    }
 }
 
 @media (max-width: 576px) {
@@ -149,10 +144,6 @@
     .product-item-cart-button {
         width: 35px;
         height: 35px;
-
-        .p-button-icon {
-            font-size: 12px;
-        }
     }
 }
 

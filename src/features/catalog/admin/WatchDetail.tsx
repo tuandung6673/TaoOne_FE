@@ -1,12 +1,6 @@
 import { Editor } from "@tinymce/tinymce-react";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputText } from "primereact/inputtext";
-import { MultiSelect, MultiSelectChangeEvent } from "primereact/multiselect";
-import { TabPanel, TabView } from "primereact/tabview";
-import { Toast } from "primereact/toast";
+import { DeleteOutlined, PictureOutlined, PlusOutlined } from "@ant-design/icons";
+import { Button, Checkbox, Input, Select, Tabs } from "antd";
 import queryString from "query-string";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -14,9 +8,13 @@ import type { Editor as TinyMCEEditor } from "tinymce";
 import { Category, CategoryDetail, DropdownInterface, ItemDetail } from "../types";
 import { catalogApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
+import { useToast } from "../../../shared/ui/useToast";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import MultiSelect from "../../../shared/ui/MultiSelect";
+import { intKeyFilter } from "../../../shared/utils/intKeyFilter";
+import { knownValue } from "../../../shared/utils/options";
 import "./WatchDetail.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
 const EMPTY_SUB_IMAGE_URL = "https://static.vecteezy.com/system/resources/previews/004/141/669/non_2x/no-photo-or-blank-image-icon-loading-images-or-missing-image-mark-image-not-available-or-image-coming-soon-sign-simple-nature-silhouette-in-frame-isolated-illustration-vector.jpg";
 const MAX_SUB_IMAGES = 6;
@@ -76,7 +74,7 @@ function WatchDetail() {
     const [sizeOptions, setSizeOptions] = useState<DropdownInterface[]>([]);
     const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
     const editorRef = useRef<TinyMCEEditor | null>(null);
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
     // them moi se ko co productId nen se check (productId)
     const { productId } = useParams<{ productId?: string }>();
     const breadcrumbItems = [
@@ -221,18 +219,18 @@ function WatchDetail() {
         setSelectedSizes([]);
     }, []);
 
-    const handleCategoryDetailChange = useCallback((e: DropdownChangeEvent) => {
+    const handleCategoryDetailChange = useCallback((value: string) => {
         setFormData((prevFormData) => ({
             ...prevFormData,
-            category_detail_id: e.value,
+            category_detail_id: value,
         }));
 
         // Load size options from selected category detail
-        loadSizeOptions(e.value, categoryDetailList);
+        loadSizeOptions(value, categoryDetailList);
         setSelectedSizes([]);
     }, [loadSizeOptions, categoryDetailList]);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement> | CheckboxChangeEvent) => {
+    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
         const { name, checked, value } = e.target;
         setFormData((prev) => ({
             ...prev,
@@ -240,12 +238,12 @@ function WatchDetail() {
         }));
     }, []);
 
-    const handleSizeChange = useCallback((e: MultiSelectChangeEvent) => {
-        setSelectedSizes(e.value);
+    const handleSizeChange = useCallback((value: string[]) => {
+        setSelectedSizes(value);
         // Convert array to comma-separated string for formData
         setFormData((prev) => ({
             ...prev,
-            size: e.value.join(',')
+            size: value.join(',')
         }));
     }, []);
 
@@ -274,7 +272,7 @@ function WatchDetail() {
         try {
             const response = await catalogApi.postProduct(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail:
@@ -284,14 +282,14 @@ function WatchDetail() {
                 navigate(-1);
             }
         } catch (error) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [formData, isChangeAvatar, image, productId, navigate]);
+    }, [formData, isChangeAvatar, image?.name, productId, toast, navigate]);
 
     const handleDeleteSubImage = useCallback((index: number) => {
         setFormData((prev) => {
@@ -303,13 +301,9 @@ function WatchDetail() {
 
     return (
         <>
-            <Toast ref={toast} />
             <div className="detail-wrapper product-detail">
                 <div className="header mb-3">
-                    <BreadCrumb
-                        model={breadcrumbItems}
-                        home={HOME_BREADCRUMB}
-                    ></BreadCrumb>
+                    <AppBreadcrumb items={breadcrumbItems} />
                     <div className="header-main flex justify-content-between">
                         <div className="header-left flex">
                             <div className="empty"></div>
@@ -319,18 +313,10 @@ function WatchDetail() {
                         </div>
                         <div className="flex mr-3">
                             <div className="cancel-btn mr-2">
-                                <Button
-                                    onClick={handleBack}
-                                    label="Hủy"
-                                    style={{ height: "40px" }}
-                                />
+                                <Button onClick={handleBack}>Hủy</Button>
                             </div>
                             <div className="save-btn">
-                                <Button
-                                    onClick={handleSubmit}
-                                    label="Lưu"
-                                    style={{ height: "40px" }}
-                                />
+                                <Button type="primary" onClick={handleSubmit}>Lưu</Button>
                             </div>
                         </div>
                     </div>
@@ -346,13 +332,16 @@ function WatchDetail() {
                                 />
                             </div>
                             <Button
-                                label="Chọn ảnh từ thư viện"
-                                icon="pi pi-image"
+                                type="primary"
+                                block
+                                icon={<PictureOutlined />}
                                 onClick={openImagePicker}
-                                className="w-full mb-2"
+                                className="wrap-label mb-2"
                                 loading={showImagePicker}
                                 disabled={showImagePicker}
-                            />
+                            >
+                                Chọn ảnh từ thư viện
+                            </Button>
                         </div>
                         <div className="grid mt-2">
                             {formData &&
@@ -372,7 +361,7 @@ function WatchDetail() {
                                                 handleDeleteSubImage(index)
                                             }
                                         >
-                                            <i className="pi pi-trash"></i>
+                                            <DeleteOutlined />
                                         </button>
                                     </div>
                                 ))}
@@ -381,7 +370,7 @@ function WatchDetail() {
                                     <div
                                         className="flex justify-content-center align-items-center h-full"
                                     >
-                                        <i className="pi pi-plus text-3xl"></i>
+                                        <PlusOutlined className="text-3xl" />
                                     </div>
                                 </div>
                             )}
@@ -391,30 +380,29 @@ function WatchDetail() {
                         <div className="grid">
                             <div className="col-6">
                                 <div className="">Loại</div>
-                                <Dropdown
+                                <Select
                                     className="w-full"
-                                    optionValue="code"
-                                    value={formData.category_code}
-                                    options={categoryList}
-                                    onChange={(e) =>
+                                    value={knownValue(categoryList.map((item) => ({ value: item.code })), formData.category_code)}
+                                    options={categoryList.map((item) => ({ label: item.label, value: item.code }))}
+                                    onChange={(code) =>
                                         handleCategoryChange(
-                                            categoryList.find((item) => item.code === e.value)
+                                            categoryList.find((item) => item.code === code)
                                         )
                                     }
                                 />
                             </div>
                             <div className="col-6">
                                 <div className="">Loại chi tiết</div>
-                                <Dropdown
+                                <Select
                                     className="w-full"
-                                    value={formData.category_detail_id}
+                                    value={knownValue(categoryDetailOptions, formData.category_detail_id)}
                                     options={categoryDetailOptions}
                                     onChange={handleCategoryDetailChange}
                                 />
                             </div>
                             <div className="col-12">
                                 <div className="">Tên sản phẩm</div>
-                                <InputText
+                                <Input
                                     className="w-full"
                                     value={formData.name}
                                     name="name"
@@ -423,9 +411,9 @@ function WatchDetail() {
                             </div>
                             <div className="col-6">
                                 <div className="">Giá bán</div>
-                                <InputText
+                                <Input
                                     className="w-full"
-                                    keyfilter="int"
+                                    {...intKeyFilter}
                                     value={formData.salePrice.toLocaleString(
                                         "vi-VN"
                                     )}
@@ -435,9 +423,9 @@ function WatchDetail() {
                             </div>
                             <div className="col-6">
                                 <div className="">Giá niêm yết</div>
-                                <InputText
+                                <Input
                                     className="w-full"
-                                    keyfilter="int"
+                                    {...intKeyFilter}
                                     value={formData.price.toLocaleString(
                                         "vi-VN"
                                     )}
@@ -453,7 +441,6 @@ function WatchDetail() {
                                     options={sizeOptions}
                                     onChange={handleSizeChange}
                                     placeholder="Chọn phiên bản"
-                                    display="chip"
                                 />
                             </div>
                             <div className="col-6">
@@ -462,36 +449,30 @@ function WatchDetail() {
                                     name="status"
                                     onChange={handleChange}
                                     checked={formData.status === 1 ? true : false}
-                                ></Checkbox>
+                                />
                             </div>
                         </div>
                         <div className="description editor p-2 mt-3">
-                            <TabView>
-                                <TabPanel header="Mô tả">
-                                    <Editor
-                                        apiKey={process.env.REACT_APP_TINY_KEY}
-                                        onInit={(_evt, editor) =>
-                                            (editorRef.current = editor)
-                                        }
-                                        value={formData.description}
-                                        init={EDITOR_INIT}
-                                        onEditorChange={
-                                            (content) => handleEditorChange(content, 'description')
-                                        }
-                                    />
-                                </TabPanel>
-                                <TabPanel header="Thông số kĩ thuật">
-                                    <Editor
-                                        apiKey={process.env.REACT_APP_TINY_KEY}
-                                        onInit={(_evt, editor) =>
-                                            (editorRef.current = editor)
-                                        }
-                                        value={formData.specs}
-                                        init={EDITOR_INIT}
-                                        onEditorChange={(content) => handleEditorChange(content, 'specs')}
-                                    />
-                                </TabPanel>
-                            </TabView>
+                            <Tabs
+                                items={[
+                                    { key: "description" as const, label: "Mô tả" },
+                                    { key: "specs" as const, label: "Thông số kĩ thuật" }
+                                ].map(({ key, label }) => ({
+                                    key,
+                                    label,
+                                    children: (
+                                        <Editor
+                                            apiKey={process.env.REACT_APP_TINY_KEY}
+                                            onInit={(_evt, editor) =>
+                                                (editorRef.current = editor)
+                                            }
+                                            value={formData[key]}
+                                            init={EDITOR_INIT}
+                                            onEditorChange={(content) => handleEditorChange(content, key)}
+                                        />
+                                    )
+                                }))}
+                            />
                         </div>
                     </div>
                 </div>

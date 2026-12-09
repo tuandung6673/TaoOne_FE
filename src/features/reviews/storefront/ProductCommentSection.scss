@@ -63,8 +63,7 @@
     }
 }
 
-// ---- Pill buttons (override the global `.p-button { width: 100% }` rule
-// that was stretching every button here to full row width) ----
+// ---- Pill buttons ----
 .product-comment-pill-btn {
     width: auto !important;
     flex: none !important;
@@ -74,6 +73,11 @@
     background-color: $main-green-color !important;
     border-color: $main-green-color !important;
     white-space: nowrap;
+
+    &:disabled {
+        opacity: 0.6;
+        color: #fff !important;
+    }
 
     &:hover {
         background-color: $main-green-color-hover !important;
@@ -102,16 +106,25 @@
     padding: 1.25rem;
 }
 
-.product-comment-form-rating {
-    .p-rating-icon {
-        font-size: 1.4rem;
-        color: #dcdcdc;
-        margin-right: 4px;
+.ant-rate.product-comment-form-rating {
+    font-size: 1.4rem;
+    line-height: 1.2;
+
+    .ant-rate-star {
+        margin-inline-end: 4px;
     }
 
-    .p-rating-item-active .p-rating-icon {
+    .ant-rate-star .anticon {
         color: #ffb800;
     }
+
+    .ant-rate-star-zero .anticon {
+        color: #dcdcdc;
+    }
+}
+
+[data-theme="dark"] .ant-rate.product-comment-form-rating .ant-rate-star-zero .anticon {
+    color: var(--text-muted);
 }
 
 .product-comment-form-grid {
@@ -220,7 +233,7 @@
     background: var(--accent-blue);
     flex-shrink: 0;
 
-    i {
+    .anticon {
         font-size: 8px;
         color: var(--text-on-accent);
     }

@@ -1,14 +1,13 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Toast } from "primereact/toast";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Table, TableColumnsType } from "antd";
+import { useCallback, useEffect, useState } from "react";
 import { reportingApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import { DeleteOutlined, WarningOutlined } from "@ant-design/icons";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Import.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Import" }, { label: "Lịch sử" }];
 
 interface ImportHistoryItem {
@@ -26,7 +25,8 @@ const importedAtTemplate = (rowData: ImportHistoryItem) =>
     new Date(rowData.importedAt).toLocaleString("vi-VN");
 
 function ImportHistory() {
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
 
     const [history, setHistory] = useState<ImportHistoryItem[]>([]);
     const [loading, setLoading] = useState(false);
@@ -50,7 +50,7 @@ function ImportHistory() {
     const handleDelete = useCallback(async (rowData: ImportHistoryItem) => {
         try {
             await reportingApi.deleteImportHistory(rowData.importBatchId);
-            toast.current?.show({
+            toast.show({
                 severity: "success",
                 summary: "Đã xóa",
                 detail: `Xóa lịch sử import "${rowData.fileName}" thành công`,
@@ -58,31 +58,35 @@ function ImportHistory() {
             });
             await fetchHistory();
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể xóa bản ghi. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [fetchHistory]);
+    }, [fetchHistory, toast]);
 
     const confirmDelete = useCallback((rowData: ImportHistoryItem) => {
         confirmDialog({
             message: `Bạn có chắc muốn xóa lịch sử import file "${rowData.fileName}"?`,
             header: "Xác nhận xóa",
-            icon: "pi pi-exclamation-triangle",
+            icon: <WarningOutlined />,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            acceptClassName: "p-button-danger",
+            danger: true,
             accept: () => handleDelete(rowData)
         });
-    }, [handleDelete]);
+    }, [confirmDialog, handleDelete]);
 
     const actionTemplate = useCallback((rowData: ImportHistoryItem) => (
         <Button
-            icon="pi pi-trash"
-            className="p-button-text p-button-danger"
+            type="text"
+            danger
+            block
+            className="table-action"
+            icon={<DeleteOutlined />}
+            aria-label="Xóa"
             onClick={() => confirmDelete(rowData)}
         />
     ), [confirmDelete]);
@@ -98,10 +102,8 @@ function ImportHistory() {
 
     return (
         <div className="wrapper import-admin">
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="header">
-                <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                 <div className="grid">
                     <div className="col-6 header-left flex">
                         <div className="empty"></div>

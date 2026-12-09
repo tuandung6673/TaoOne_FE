@@ -30,3 +30,425 @@
     white-space: nowrap;
     text-overflow: ellipsis;
 }
+
+// Theme đặt Select cao 40px, chữ 16px cho ô nhập trong form (app/theme.ts).
+// Ô chọn số dòng của phân trang giữ cỡ nhỏ cho khớp các nút trang.
+.ant-pagination .ant-pagination-options .ant-select.ant-select-single {
+  height: 32px;
+  font-size: 14px;
+
+  .ant-select-selector .ant-select-selection-item,
+  .ant-select-selector .ant-select-selection-wrap::after {
+    font-size: 14px;
+    line-height: 30px;
+  }
+}
+
+// Nút icon trong ô bảng: icon cùng cỡ với trước.
+.ant-table .ant-btn.table-action .anticon {
+  font-size: 1rem;
+}
+
+// Nút sửa trong ô bảng dùng màu chính.
+.ant-table .ant-btn.table-action.table-action-primary {
+  color: #06b6d4;
+}
+
+.ant-table .row-action-trigger {
+  cursor: pointer;
+  font-size: 1.35rem;
+}
+
+// Sao chưa chọn: viền xám đậm như Rating cũ (antd mặc định gần như không thấy).
+.ant-rate .ant-rate-star-zero .anticon {
+  color: #4b5563;
+}
+
+// Nhãn loại giảm giá, cùng kiểu Tag cũ.
+.ant-tag.app-tag {
+  border: 0;
+  border-radius: 6px;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+// ---- Đầu trang admin: ô tìm kiếm, nút bộ lọc, nút thêm mới. ----
+// Bản dành cho antd của các luật PrimeReact cũ.
+.search-btn {
+  .ant-input {
+    width: 228px;
+    height: 40px;
+    border: 1px solid rgba(43, 47, 51, 0.15);
+    border-right: 0;
+    border-radius: 4px 0 0 4px;
+    box-shadow: none;
+    font-size: 15px;
+  }
+
+  .ant-btn.ant-btn.ant-btn {
+    width: 36px;
+    height: 40px;
+    border: 1px solid rgba(43, 47, 51, 0.15);
+    border-left: 0;
+    border-radius: 0 4px 4px 0;
+    background: #ffffff;
+    color: #007bff;
+    box-shadow: none;
+    font-size: 16px;
+  }
+}
+
+.filter-btn,
+.add-btn {
+  .ant-btn.ant-btn.ant-btn {
+    height: 45px;
+    background: #007bff;
+    border-color: #007bff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+}
+
+// Nút được xuống dòng khi thiếu chỗ như trước, để không đẩy ô tìm kiếm ra ngoài màn hình hẹp.
+.ant-btn.wrap-label {
+  height: auto;
+  min-height: 46px;
+  padding-block: 10px;
+  white-space: normal;
+}
+
+.filter-btn .ant-btn .anticon {
+  font-size: 18px;
+}
+
+// ---- Nút Hủy / Lưu của form admin (bản antd của luật trong _prime-shared.scss). ----
+.cancel-btn .ant-btn.ant-btn.ant-btn {
+  height: 40px;
+  background: transparent;
+  border: 1px solid #007bff;
+  color: #007bff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.save-btn .ant-btn.ant-btn.ant-btn {
+  height: 40px;
+  background: #007bff;
+  border-color: #007bff;
+}
+
+// Ô chọn ngày có nút lịch nền màu chính như Calendar cũ.
+.ant-picker.app-picker {
+  height: 40px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-right: 0;
+
+  .ant-picker-suffix {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 40px;
+    height: 40px;
+    margin: -1px -1px -1px 8px;
+    border-radius: 0 6px 6px 0;
+    background: #06b6d4;
+    color: #ffffff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+}
+
+// Dòng "Chọn tất cả" ở đầu danh sách chọn nhiều.
+.multi-select-all {
+  padding: 6px 12px 8px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 4px;
+}
+
+// Giá trị đã chọn trong ô chọn nhiều bo tròn như chip cũ.
+.ant-select.ant-select-multiple .ant-select-selection-item {
+  align-items: center;
+  border-radius: 16px;
+  padding-inline: 12px 8px;
+}
+
+// Tiêu đề khung nhập liệu bên phải.
+.ant-drawer-body h2 {
+  margin: 1.25rem 0;
+  font-size: 1.5rem;
+}
+
+.ant-select.header-select {
+  min-width: 152px;
+}
+
+// ---- Đường dẫn phân cấp (AppBreadcrumb): cỡ chữ, màu, khoảng cách như trước. ----
+.ant-breadcrumb.app-breadcrumb {
+  padding: 1rem 0;
+  font-size: 1rem;
+  line-height: 1.3125rem;
+
+  li .ant-breadcrumb-link,
+  li .ant-breadcrumb-link a,
+  li.ant-breadcrumb-separator {
+    color: #4b5563;
+  }
+
+  li .anticon-home {
+    color: #6b7280;
+  }
+}
+
+[data-theme="dark"] .ant-breadcrumb.app-breadcrumb {
+  li .ant-breadcrumb-link,
+  li .ant-breadcrumb-link a,
+  li .anticon-home {
+    color: var(--text-secondary);
+  }
+
+  li.ant-breadcrumb-separator {
+    color: var(--text-muted);
+  }
+}
+
+// ---- Thông báo (useToast): giữ kiểu Toast cũ, nền nhạt và viền trái theo mức độ. ----
+$toast-colors: (
+  success: (#1ea97c, rgba(228, 248, 240, 0.92)),
+  info: (#2563eb, rgba(219, 234, 254, 0.92)),
+  warning: (#cc8925, rgba(255, 242, 226, 0.92)),
+  error: (#ff5757, rgba(255, 231, 230, 0.92)),
+);
+
+.ant-notification .ant-notification-notice-wrapper .ant-notification-notice {
+  width: 400px;
+  max-width: calc(100vw - 40px);
+  padding: 1rem;
+
+  .ant-notification-notice-icon {
+    font-size: 2rem;
+  }
+
+  .ant-notification-notice-with-icon .ant-notification-notice-message {
+    margin-inline-start: 3rem;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .ant-notification-notice-with-icon .ant-notification-notice-description {
+    margin-inline-start: 3rem;
+    font-size: 1rem;
+  }
+}
+
+@each $type, $pair in $toast-colors {
+  .ant-notification .ant-notification-notice-wrapper .ant-notification-notice.ant-notification-notice-#{$type} {
+    background: nth($pair, 2);
+    border-left: 6px solid nth($pair, 1);
+    border-radius: 6px;
+
+    .ant-notification-notice-message,
+    .ant-notification-notice-description,
+    .ant-notification-notice-icon,
+    .ant-notification-notice-close {
+      color: nth($pair, 1);
+    }
+  }
+
+  [data-theme="dark"] .ant-notification .ant-notification-notice-wrapper .ant-notification-notice.ant-notification-notice-#{$type} {
+    background: var(--bg-overlay);
+
+    .ant-notification-notice-message,
+    .ant-notification-notice-description {
+      color: var(--text-primary);
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .ant-notification.ant-notification-topRight {
+    left: 50%;
+    right: auto !important;
+    transform: translateX(-50%);
+    width: 86%;
+    max-width: 420px;
+    margin: 0;
+  }
+
+  .ant-notification .ant-notification-notice-wrapper .ant-notification-notice {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 12px;
+
+    .ant-notification-notice-close {
+      top: 10px;
+    }
+
+    .ant-notification-notice-with-icon .ant-notification-notice-message,
+    .ant-notification-notice-with-icon .ant-notification-notice-description {
+      font-size: 14px;
+      line-height: 1.3;
+    }
+  }
+}
+
+// Chế độ tối chỉ có ở trang bán hàng.
+[data-theme="dark"] .ant-modal.app-confirm {
+  .ant-modal-content {
+    background: var(--bg-overlay);
+  }
+
+  .ant-modal-confirm-body .ant-modal-confirm-title,
+  .ant-modal-confirm-body .ant-modal-confirm-content,
+  .ant-modal-confirm-body > .anticon {
+    color: var(--text-primary);
+  }
+}
+
+// ---- Hộp xác nhận (useConfirm): tiêu đề ở trên, hai nút xếp dọc như trước. ----
+.ant-modal.app-confirm {
+  min-width: min(382px, 92vw);
+  max-width: min(720px, 92vw);
+
+  .ant-modal-content {
+    padding: 1.5rem;
+    border-radius: 6px;
+  }
+
+  .ant-modal-confirm-title,
+  .ant-modal-confirm-content,
+  .ant-modal-confirm-body > .anticon {
+    color: #4b5563;
+  }
+
+  .ant-modal-confirm-body {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 1rem;
+
+    > .anticon {
+      grid-area: 2 / 1;
+      margin: 0;
+      font-size: 2rem;
+      color: inherit;
+    }
+  }
+
+  .ant-modal-confirm-paragraph {
+    display: contents;
+  }
+
+  .ant-modal-confirm-title {
+    grid-area: 1 / 1 / 2 / 3;
+    margin-bottom: 2rem;
+    padding-right: 2rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .ant-modal-confirm-content {
+    grid-area: 2 / 2;
+    margin: 0;
+    max-width: 100%;
+    font-size: 1rem;
+  }
+
+  .ant-modal-confirm-btns {
+    display: flex;
+    flex-direction: column;
+    margin-top: 2.5rem;
+
+    .ant-btn + .ant-btn {
+      margin: 0;
+    }
+  }
+}
+
+// ---- Trang bán hàng: nút và ô nhiều dòng giữ kiểu cũ. ----
+// Màn hình cần màu khác chỉ việc đặt lại các biến --btn-*.
+.ant-btn.ant-btn.shop-btn {
+  --btn-bg: #06b6d4;
+  --btn-border: #06b6d4;
+  --btn-text: #ffffff;
+  --btn-hover-bg: #0891b2;
+  --btn-hover-border: #0891b2;
+  --btn-hover-text: #ffffff;
+
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  color: var(--btn-text);
+  box-shadow: none;
+
+  &:not(:disabled):not(.ant-btn-disabled):hover {
+    background: var(--btn-hover-bg);
+    border-color: var(--btn-hover-border);
+    color: var(--btn-hover-text);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+  }
+
+  &.shop-btn-outlined {
+    --btn-bg: transparent;
+    --btn-text: #06b6d4;
+    --btn-hover-bg: rgba(6, 182, 212, 0.04);
+    --btn-hover-border: #06b6d4;
+    --btn-hover-text: #06b6d4;
+  }
+}
+
+[data-theme="dark"] .ant-btn.ant-btn.shop-btn {
+  --btn-bg: var(--bg-surface-alt);
+  --btn-border: var(--border-color-strong);
+  --btn-text: var(--text-primary);
+  --btn-hover-bg: var(--border-color-strong);
+  --btn-hover-border: var(--border-color-strong);
+  --btn-hover-text: var(--text-primary);
+
+  &.shop-btn-outlined {
+    --btn-bg: transparent;
+    --btn-border: var(--accent-blue);
+    --btn-text: var(--accent-blue);
+    --btn-hover-bg: transparent;
+    --btn-hover-border: var(--accent-blue);
+    --btn-hover-text: var(--accent-blue);
+  }
+}
+
+textarea.ant-input.shop-textarea {
+  min-height: 55px;
+  padding: 5px;
+  line-height: normal;
+}
+
+// Danh sách "Xếp theo" ở trang danh mục, tìm kiếm (features/catalog/storefront/SortPopover.tsx).
+.ant-popover.sort-popover {
+  .ant-popover-inner {
+    padding: 10px 0;
+  }
+
+  .ant-popover-inner-content {
+    font-size: 1rem;
+    line-height: normal;
+    color: #4b5563;
+  }
+
+  // Dòng đang chọn giữ màu riêng của màn hình.
+  .ant-popover-inner-content > div:not([class*="-sort-active"]) {
+    color: inherit;
+  }
+}
+
+[data-theme="dark"] .ant-popover.sort-popover .ant-popover-inner-content {
+  color: var(--text-primary);
+}
+
+.app-breadcrumb .app-breadcrumb-action {
+  cursor: pointer;
+}

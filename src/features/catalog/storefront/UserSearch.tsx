@@ -1,6 +1,5 @@
-import { OverlayPanel } from "primereact/overlaypanel";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Carousel } from "react-responsive-carousel";
 import "react-responsive-carousel/lib/styles/carousel.min.css";
 import { useSearchParams } from "react-router-dom";
@@ -8,6 +7,7 @@ import { SORTFILTER } from "../constants";
 import { BannerDetail, ItemDetail } from "../types";
 import { catalogApi } from "../api";
 import ProductItem from "./ProductItem";
+import SortPopover from "./SortPopover";
 import "./UserSearch.scss";
 
 const SORT_OPTIONS = [
@@ -22,11 +22,6 @@ const UserSearch = () => {
     const [banner, setBanner] = useState<BannerDetail[]>([]);
     const [sortFilterValue, setSortFilterValue] = useState<string>("");
     const [product, setProduct] = useState<ItemDetail[]>([]);
-    const op = useRef<OverlayPanel>(null);
-
-    const sortFilterLabel =
-        SORT_OPTIONS.find((option) => option.value === sortFilterValue)
-            ?.label ?? SORTFILTER.DEFAULT.label;
 
     useEffect(() => {
         if (!filter) return;
@@ -62,7 +57,6 @@ const UserSearch = () => {
 
     const handleSortClick = useCallback((sortValue: string) => {
         setSortFilterValue(sortValue);
-        op.current?.hide();
     }, []);
 
     return (
@@ -89,31 +83,15 @@ const UserSearch = () => {
                     <div className="user-search-filter-item-label">Từ khóa: <span className="user-search-filter-item-label-text">{filter}</span> <span className="user-search-filter-item-label-length">({product.length} sản phẩm)</span></div>
                 </div>
                 <div className="user-search-sort">
-                    <span onClick={(e) => op.current?.toggle(e)}>
-                        Xếp theo: {sortFilterLabel}{" "}
-                        <i className="pi pi-chevron-down"></i>
-                    </span>
+                    <SortPopover
+                        options={SORT_OPTIONS}
+                        value={sortFilterValue}
+                        onChange={handleSortClick}
+                        optionClassName="user-search-sort-option"
+                        activeClassName="user-search-sort-active"
+                    />
                 </div>
             </div>
-            <OverlayPanel ref={op}>
-                {SORT_OPTIONS.map((option) => (
-                    <div
-                        key={option.value}
-                        className={`user-search-sort-option ${sortFilterValue === option.value
-                            ? "user-search-sort-active"
-                            : ""
-                            }`}
-                        onClick={() => handleSortClick(option.value)}
-                    >
-                        {sortFilterValue === option.value && (
-                            <span style={{ marginRight: "8px" }}>
-                                <i className="pi pi-check"></i>
-                            </span>
-                        )}
-                        {option.label}
-                    </div>
-                ))}
-            </OverlayPanel>
             <div className="user-search-category-wrapper">
                 {product.map((category: ItemDetail) => (
                     <ProductItem

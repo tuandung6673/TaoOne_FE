@@ -31,6 +31,10 @@ module.exports = {
   },
   rules: {
     eqeqeq: "off",
+    // Đã gỡ hoàn toàn PrimeReact: dùng antd và @ant-design/icons.
+    "no-restricted-imports": ["error", {
+      patterns: [{ group: ["primereact", "primereact/*", "primeicons", "primeicons/*"], message: "Đã chuyển sang antd và @ant-design/icons." }],
+    }],
     "import/no-restricted-paths": ["error", { basePath: __dirname, zones }],
   },
   overrides: [
@@ -39,7 +43,7 @@ module.exports = {
       files: ["src/app/**/*.{ts,tsx}"],
       rules: {
         "no-restricted-imports": ["error", {
-          patterns: [{ group: ["**/features/*/**"], message: "Chỉ import feature qua index.ts của nó." }],
+          patterns: [{ group: ["primereact", "primereact/*", "primeicons", "primeicons/*"], message: "Đã chuyển sang antd và @ant-design/icons." }, { group: ["**/features/*/**"], message: "Chỉ import feature qua index.ts của nó." }],
         }],
       },
     },
@@ -49,7 +53,7 @@ module.exports = {
       rules: {
         "no-restricted-imports": ["error", {
           paths: [{ name: "axios", message: "shared không được gọi API." }],
-          patterns: [{ group: ["firebase/*"], message: "shared không được gọi dịch vụ bên ngoài." }],
+          patterns: [{ group: ["primereact", "primereact/*", "primeicons", "primeicons/*"], message: "Đã chuyển sang antd và @ant-design/icons." }, { group: ["firebase/*"], message: "shared không được gọi dịch vụ bên ngoài." }],
         }],
       },
     },

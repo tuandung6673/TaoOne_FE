@@ -1,14 +1,6 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputSwitch } from "primereact/inputswitch";
-import { InputText } from "primereact/inputtext";
-import { Tag } from "primereact/tag";
-import { Toast } from "primereact/toast";
+import { Button, Select, Switch, Table, TableColumnsType, Tag } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AllRouteType, ROLE } from "../../../core/routing/routes";
 import { VoucherListItem } from "../types";
@@ -16,13 +8,20 @@ import { salesApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { formatCurrency, formatDate } from "../../../shared/utils/format";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import { DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import SearchBox from "../../../shared/ui/SearchBox";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Voucher.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Voucher" }];
 
+// Select của antd không nhận giá trị null, nên "Tất cả" dùng giá trị riêng rồi đổi về null.
+const ALL = "all";
+
 const STATUS_OPTIONS = [
-    { label: "Tất cả trạng thái", value: null },
+    { label: "Tất cả trạng thái", value: ALL },
     { label: "Đang hoạt động", value: 1 },
     { label: "Ngừng hoạt động", value: 0 }
 ];
@@ -33,10 +32,9 @@ const formatDiscountValue = (rowData: VoucherListItem) =>
         : formatCurrency(rowData.discount_value);
 
 const discountTypeTemplate = (rowData: VoucherListItem) => (
-    <Tag
-        value={rowData.discount_type === "percent" ? "% Phần trăm" : "Số tiền"}
-        severity={rowData.discount_type === "percent" ? "info" : "warning"}
-    />
+    <Tag className="app-tag" color={rowData.discount_type === "percent" ? "#0ea5e9" : "#f59e0b"}>
+        {rowData.discount_type === "percent" ? "% Phần trăm" : "Số tiền"}
+    </Tag>
 );
 
 const effectiveTimeTemplate = (rowData: VoucherListItem) =>
@@ -47,7 +45,8 @@ const usageTemplate = (rowData: VoucherListItem) =>
 
 function Voucher() {
     const navigate = useNavigate();
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
 
     const [list, setList] = useState<VoucherListItem[]>([]);
     const [recordsTotal, setRecordsTotal] = useState(0);
@@ -91,20 +90,14 @@ function Voucher() {
         setSearch(searchInput.trim());
     }, [searchInput]);
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
-
     const onPageChange = useCallback((page: number, pageSize: number) => {
         setFirst(pageToOffset(page, pageSize, rows));
         setRows(pageSize);
     }, [rows]);
 
-    const handleStatusFilterChange = useCallback((e: DropdownChangeEvent) => {
+    const handleStatusFilterChange = useCallback((value: number | string) => {
         setFirst(0);
-        setStatus(e.value);
+        setStatus(value === ALL ? null : Number(value));
     }, []);
 
     const handleAdd = useCallback(() => {
@@ -122,7 +115,7 @@ function Voucher() {
             const payload = { ...fullData, status: rowData.status === 1 ? 0 : 1 };
             const response = await salesApi.postVoucher(payload);
             if (response?.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: "Cập nhật trạng thái thành công",
@@ -133,20 +126,20 @@ function Voucher() {
                 throw new Error("update failed");
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [fetchList]);
+    }, [fetchList, toast]);
 
     const handleDelete = useCallback(async (id: string) => {
         try {
             const response = await salesApi.deleteVoucher(id);
             if (response?.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: "Xóa voucher thành công",
@@ -157,37 +150,48 @@ function Voucher() {
                 throw new Error("delete failed");
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể xóa voucher. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [fetchList]);
+    }, [fetchList, toast]);
 
     const confirmDelete = useCallback((rowData: VoucherListItem) => {
         confirmDialog({
             header: "Xác nhận",
             message: `Bạn muốn xóa voucher "${rowData.code}" không?`,
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
             accept: () => handleDelete(rowData.id)
         });
-    }, [handleDelete]);
+    }, [confirmDialog, handleDelete]);
 
     const statusTemplate = useCallback((rowData: VoucherListItem) => (
-        <InputSwitch checked={rowData.status === 1} onChange={() => handleToggleStatus(rowData)} />
+        <Switch checked={rowData.status === 1} onChange={() => handleToggleStatus(rowData)} />
     ), [handleToggleStatus]);
 
     const actionTemplate = useCallback((rowData: VoucherListItem) => (
         <div className="flex gap-2">
-            <Button icon="pi pi-pencil" className="p-button-text" onClick={() => handleEdit(rowData)} />
             <Button
-                icon="pi pi-trash"
-                className="p-button-text p-button-danger"
+                type="text"
+                block
+                className="table-action table-action-primary"
+                icon={<EditOutlined />}
+                aria-label="Chỉnh sửa"
+                onClick={() => handleEdit(rowData)}
+            />
+            <Button
+                type="text"
+                danger
+                block
+                className="table-action"
+                icon={<DeleteOutlined />}
+                aria-label="Xóa"
                 onClick={() => confirmDelete(rowData)}
             />
         </div>
@@ -206,32 +210,29 @@ function Voucher() {
 
     return (
         <div className="wrapper voucher-admin">
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="header">
-                <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                 <div className="grid">
                     <div className="col-6 header-left flex">
                         <div className="empty"></div>
                         <div className="main-title flex align-items-center ml-2">Voucher</div>
                     </div>
                     <div className="col-6 header-right flex align-items-center justify-content-end gap-2">
-                        <div className="search-btn flex">
-                            <InputText
-                                placeholder="Nhập tên hoặc mã voucher"
-                                value={searchInput}
-                                onKeyDown={handleKeyDown}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                            />
-                            <Button onClick={searchHandler} icon="pi pi-search" />
-                        </div>
-                        <Dropdown
-                            value={status}
+                        <SearchBox
+                            placeholder="Nhập tên hoặc mã voucher"
+                            value={searchInput}
+                            onChange={setSearchInput}
+                            onSearch={searchHandler}
+                        />
+                        <Select
+                            className="header-select"
+                            value={status ?? undefined}
                             options={STATUS_OPTIONS}
                             onChange={handleStatusFilterChange}
                             placeholder="Trạng thái"
+                            popupMatchSelectWidth={false}
                         />
-                        <Button label="Thêm mới" icon="pi pi-plus" onClick={handleAdd} />
+                        <Button type="primary" block className="wrap-label" icon={<PlusOutlined />} onClick={handleAdd}>Thêm mới</Button>
                     </div>
                 </div>
             </div>

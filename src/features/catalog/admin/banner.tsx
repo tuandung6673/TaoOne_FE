@@ -1,34 +1,32 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputText } from "primereact/inputtext";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Sidebar } from "primereact/sidebar";
-import { Toast } from "primereact/toast";
+import { Button, Checkbox, Input, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ROLE } from "../../../core/routing/routes";
 import { BannerDetail, DropdownInterface } from "../types";
 import { catalogApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
+import { DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import AdminDrawer from "../../../shared/ui/AdminDrawer";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import FilterPopover from "../../../shared/ui/FilterPopover";
+import RowActionMenu from "../../../shared/ui/RowActionMenu";
+import { knownValue } from "../../../shared/utils/options";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./banner.scss";
 // PHÂN TRANG (đang tắt): muốn bật thì bỏ comment tất cả các đoạn có chữ "PHÂN TRANG".
 // import { Pagination } from "antd";
 // import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Banner" }];
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
 
 function Banner() {
-    const toast = useRef<Toast>(null);
-    const op = useRef<OverlayPanel>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
     const [visibleRight, setVisibleRight] = useState(false);
-    const op2 = useRef<OverlayPanel>(null);
+    const [filterOpen, setFilterOpen] = useState(false);
     const [image, setImage] = useState<File | null>(null);
     const [isChangeAvatar, setIsChangeAvatar] = useState<boolean>(false);
     const [imageUrl, setImageUrl] = useState<string>("");
@@ -102,31 +100,19 @@ function Banner() {
         />
     ), []);
 
-    const optionsTemplate = useCallback((banner: BannerDetail) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op.current?.toggle(e);
-                setSelectedId(banner.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
     const showHomeTemplate = useCallback((banner: BannerDetail) => (
-        <Checkbox checked={String(banner.status) === "1"}></Checkbox>
+        <Checkbox checked={String(banner.status) === "1"} />
     ), []);
 
-    const changeCtgHanlder = useCallback((e: DropdownChangeEvent) => {
-        setSelectCtg(e.value);
+    const changeCtgHanlder = useCallback((value?: string) => {
+        setSelectCtg(value ?? null);
         setSlideParams((prevParams) => ({
             ...prevParams,
-            screen: e.value ? e.value : "",
+            screen: value ? value : "",
             // PHÂN TRANG
             // offSet: 0,
         }));
-        op2.current?.toggle(e.originalEvent);
+        setFilterOpen(false);
     }, []);
 
     // PHÂN TRANG
@@ -138,11 +124,11 @@ function Banner() {
     //     }));
     // }, []);
 
-    const deleteSlide = useCallback(async () => {
+    const deleteSlide = useCallback(async (id?: string) => {
         try {
-            const deleteResult = await catalogApi.deleteSlide(selectedId || "");
+            const deleteResult = await catalogApi.deleteSlide(id || "");
             if (deleteResult.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thông báo",
                     detail: "Xóa bản ghi thành công !",
@@ -150,7 +136,7 @@ function Banner() {
                 });
                 fetchSlide(slideParams);
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: "Không thành công !",
@@ -158,52 +144,53 @@ function Banner() {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedId, slideParams, fetchSlide]);
+    }, [toast, fetchSlide, slideParams]);
 
-    const confirmDelete = useCallback(() => {
+    const confirmDelete = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: deleteSlide,
+            accept: () => deleteSlide(id),
         });
-    }, [deleteSlide]);
+    }, [confirmDialog, deleteSlide]);
 
-    const fetchDetailBanner = useCallback(async () => {
+    const fetchDetailBanner = useCallback(async (id?: string) => {
         try {
             const detailBanner = await catalogApi.getSlideDetail(
-                selectedId || ""
+                id || ""
             );
             setBannerDetail(detailBanner.data);
             setImageUrl(detailBanner.data.img);
         } catch (error) {
             console.log(error);
         }
-    }, [selectedId]);
+    }, []);
 
-    const viewDetail = useCallback(() => {
-        fetchDetailBanner();
+    const viewDetail = useCallback((id?: string) => {
+        setSelectedId(id);
+        fetchDetailBanner(id);
         setVisibleRight(true);
     }, [fetchDetailBanner]);
 
-    const handleChangeScreen = useCallback((e: DropdownChangeEvent) => {
+    const handleChangeScreen = useCallback((value: string) => {
         setBannerDetail((prev) => ({
             ...prev,
-            screen: e.value,
+            screen: value,
         }));
     }, []);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement> | CheckboxChangeEvent) => {
+    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
         const { name, checked, value } = e.target;
         setBannerDetail((prev) => ({
             ...prev,
@@ -222,7 +209,7 @@ function Banner() {
         try {
             const response = await catalogApi.postSlide(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail:
@@ -233,14 +220,14 @@ function Banner() {
                 fetchSlide(slideParams);
             }
         } catch (error) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [bannerDetail, isChangeAvatar, image, selectedId, slideParams, fetchSlide]);
+    }, [bannerDetail, isChangeAvatar, image?.name, selectedId, toast, fetchSlide, slideParams]);
 
     const handleCancel = useCallback(() => {
         setSelectedId(undefined);
@@ -274,16 +261,24 @@ function Banner() {
         { title: "Màn hình", dataIndex: "screen", render: clampText },
         { title: "Tên", dataIndex: "name", render: clampText },
         { title: "Hiển thị", render: (_, row) => showHomeTemplate(row) },
-        { key: "options", render: (_, row) => optionsTemplate(row) }
+        {
+            key: "options",
+            render: (_, row) => (
+                <RowActionMenu
+                    actions={[
+                        { key: "edit", icon: <EditOutlined />, label: "Chỉnh sửa", onClick: () => viewDetail(row.id) },
+                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDelete(row.id) }
+                    ]}
+                />
+            )
+        }
     ];
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="wrapper">
                 <div className="header">
-                    <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
@@ -292,35 +287,21 @@ function Banner() {
                             </div>
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
-                            <div
-                                className="filter-btn"
-                                onClick={(e) => op2.current?.toggle(e)}
-                            >
-                                <Button label="Bộ lọc" icon="pi pi-sliders-h" />
-                                <OverlayPanel ref={op2}>
-                                    <div
-                                        className="search_advance"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <div className="pb-1">Màn hình</div>
-                                        <Dropdown
-                                            value={selectCtg}
-                                            onChange={changeCtgHanlder}
-                                            options={listCtg}
-                                            showClear
-                                            placeholder="Lựa chọn"
-                                            className="w-full"
-                                        // onClick={(e) => e.stopPropagation()}
-                                        />
-                                    </div>
-                                </OverlayPanel>
-                            </div>
-                            <div className="add-btn">
-                                <Button
-                                    onClick={handleAddBanner}
-                                    label="Thêm mới"
-                                    icon="pi pi-plus"
+                            <FilterPopover open={filterOpen} onOpenChange={setFilterOpen}>
+                                <div className="pb-1">Màn hình</div>
+                                <Select
+                                    value={selectCtg ?? undefined}
+                                    onChange={changeCtgHanlder}
+                                    options={listCtg}
+                                    allowClear
+                                    placeholder="Lựa chọn"
+                                    className="w-full"
                                 />
+                            </FilterPopover>
+                            <div className="add-btn">
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleAddBanner}>
+                                    Thêm mới
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -349,26 +330,7 @@ function Banner() {
                     /> */}
                 </div>
             </div>
-            <OverlayPanel ref={op}>
-                <div className="sort_option" onClick={viewDetail}>
-                    <span className="mr-2">
-                        <i className="pi pi-pencil"></i>
-                    </span>
-                    Chỉnh sửa
-                </div>
-                <div className="sort_option" onClick={confirmDelete}>
-                    <span className="mr-2">
-                        <i className="pi pi-trash text-red-500"></i>
-                    </span>
-                    Xóa
-                </div>
-            </OverlayPanel>
-            <Sidebar
-                visible={visibleRight}
-                className="w-6"
-                position="right"
-                onHide={() => setVisibleRight(false)}
-            >
+            <AdminDrawer open={visibleRight} onClose={() => setVisibleRight(false)}>
                 <h2>Banner</h2>
                 <div className="grid banner">
                     <div className="col-12 avatar">
@@ -389,8 +351,8 @@ function Banner() {
                     </div>
                     <div className="col-6">
                         <div>Màn hình</div>
-                        <Dropdown
-                            value={bannerDetail.screen}
+                        <Select
+                            value={knownValue(listCtg, bannerDetail.screen)}
                             className="w-full"
                             options={listCtg}
                             onChange={handleChangeScreen}
@@ -398,7 +360,7 @@ function Banner() {
                     </div>
                     <div className="col-6">
                         <div>Tên</div>
-                        <InputText
+                        <Input
                             className="w-full"
                             value={bannerDetail.name}
                             name="name"
@@ -413,23 +375,15 @@ function Banner() {
                             checked={
                                 bannerDetail.status === 1 ? true : false
                             }
-                        ></Checkbox>
+                        />
                     </div>
                 </div>
                 <div className="flex mt-5 mr-2 justify-content-end">
                     <div className="cancel-btn mr-2">
-                        <Button
-                            onClick={handleCancel}
-                            label="Hủy"
-                            style={{ height: "40px" }}
-                        />
+                        <Button onClick={handleCancel}>Hủy</Button>
                     </div>
                     <div className="save-btn">
-                        <Button
-                            onClick={handleSubmit}
-                            label="Lưu"
-                            style={{ height: "40px" }}
-                        />
+                        <Button type="primary" onClick={handleSubmit}>Lưu</Button>
                     </div>
                 </div>
                 <ImagePickerDialog
@@ -438,7 +392,7 @@ function Banner() {
                     onImageSelect={handleImageSelect}
                     title="Chọn ảnh từ thư viện"
                 />
-            </Sidebar>
+            </AdminDrawer>
         </>
     );
 }

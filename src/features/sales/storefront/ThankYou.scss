@@ -14,7 +14,7 @@
     margin-bottom: 15px;
 }
 
-.main-thank span {
+.main-thank > div > span {
     display: block;
     // margin-bottom: 10px;
     font-size: 16px;
@@ -22,7 +22,7 @@
     // color: $main-green-color;
 }
 
-.main-thank i.pi-check-circle {
+.main-thank .anticon-check-circle {
     font-size: 50px;
     color: var(--accent);
 }
@@ -38,15 +38,13 @@
     margin-top: 20px;
 }
 
-.main-thank .p-button {
-    background-color: var(--accent);
-    border-color: var(--accent);
-    color: var(--text-on-accent);
-}
-
-.main-thank .p-button:hover {
-    background-color: var(--accent-hover);
-    border-color: var(--accent-hover);
+.main-thank .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-bg: var(--accent);
+    --btn-border: var(--accent);
+    --btn-text: var(--text-on-accent);
+    --btn-hover-bg: var(--accent-hover);
+    --btn-hover-border: var(--accent-hover);
+    --btn-hover-text: var(--text-on-accent);
 }
 
 @media (max-width: 768px) {

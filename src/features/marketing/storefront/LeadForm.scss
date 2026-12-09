@@ -46,20 +46,16 @@
   gap: 10px;
 }
 
-.lead-form-primary .p-button,
-.p-button.lead-form-primary {
-  width: 100%;
-  border-radius: 999px;
-  background: $main-green-color;
-  border: 1px solid $main-green-color;
-  padding: 10px 16px;
-  transition: background-color 0.3s, color 0.3s, border-color 0.3s;
-}
+.lead-form-actions .ant-btn.ant-btn.ant-btn.shop-btn {
+  --btn-bg: #{$main-green-color};
+  --btn-border: #{$main-green-color};
+  --btn-text: #ffffff;
+  --btn-hover-bg: #{$main-green-color-hover};
+  --btn-hover-border: #{$main-green-color-hover};
+  --btn-hover-text: #ffffff;
 
-.lead-form-primary .p-button:hover,
-.p-button.lead-form-primary:hover {
-  background: $main-green-color-hover;
-  border-color: $main-green-color-hover;
+  height: 42px;
+  border-radius: 999px;
 }
 
 .lead-form-policy {
@@ -93,20 +89,15 @@
   margin-top: 14px;
 }
 
-.lead-form-secondary .p-button,
-.p-button.lead-form-secondary {
-  width: auto;
-  border-radius: 999px;
-  background: transparent;
-  border: 1px solid $main-green-color;
-  color: $main-green-color;
-}
+.lead-form-thanks-actions .ant-btn.ant-btn.ant-btn.shop-btn {
+  --btn-bg: transparent;
+  --btn-border: #{$main-green-color};
+  --btn-text: #{$main-green-color};
+  --btn-hover-bg: #{$main-green-color};
+  --btn-hover-border: #{$main-green-color};
+  --btn-hover-text: var(--text-on-accent);
 
-.lead-form-secondary .p-button:hover,
-.p-button.lead-form-secondary:hover {
-  background: $main-green-color;
-  border-color: $main-green-color;
-  color: var(--text-on-accent);
+  border-radius: 999px;
 }
 
 @media (max-width: 720px) {

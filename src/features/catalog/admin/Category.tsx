@@ -1,18 +1,7 @@
 /* eslint-disable eqeqeq */
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { Checkbox, CheckboxChangeEvent } from "primereact/checkbox";
-import { Chips } from "primereact/chips";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dialog } from "primereact/dialog";
-import { Dropdown } from "primereact/dropdown";
-import { InputText } from "primereact/inputtext";
-import { OverlayPanel } from "primereact/overlaypanel";
-import { Sidebar } from "primereact/sidebar";
-import { Toast } from "primereact/toast";
+import { Button, Checkbox, Input, Modal, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { CategoryDetail, DropdownInterface } from "../types";
 import { Category as Ctg } from "../types";
 import { useSpinner } from "../../../core/spinner/SpinnerContext";
@@ -20,9 +9,15 @@ import { uploadImage } from "../../../core/storage/uploadImage";
 import { catalogApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
+import { DeleteOutlined, EditOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import AdminDrawer from "../../../shared/ui/AdminDrawer";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import RowActionMenu from "../../../shared/ui/RowActionMenu";
+import { knownValue } from "../../../shared/utils/options";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Category.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Phân loại" }, { label: "Loại" }];
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
 
@@ -31,10 +26,8 @@ interface CombinedCategory extends Ctg {
 }
 
 function Category() {
-    const toast = useRef<Toast>(null);
-    const op = useRef<OverlayPanel>(null);
-    const op2 = useRef<OverlayPanel>(null);
-
+    const toast = useToast();
+    const confirmDialog = useConfirm();
     const [selectedId, setSelectedId] = useState<string>();
     const [selectedDetailId, setSelectedDetailId] = useState<string>();
     const [detailCtg, setDetailCtg] = useState<Ctg>(new Ctg());
@@ -111,42 +104,18 @@ function Category() {
     ), []);
 
     const statusTemplate = useCallback((category: CombinedCategory) => (
-        <Checkbox checked={String(category.status) === "1"}></Checkbox>
+        <Checkbox checked={String(category.status) === "1"} />
     ), []);
 
     const showHomeTemplate = useCallback((category: CombinedCategory) => (
-        <Checkbox checked={String(category.is_show_home) === "1"}></Checkbox>
+        <Checkbox checked={String(category.is_show_home) === "1"} />
     ), []);
 
-    const optionsTemplate = useCallback((rowData: CombinedCategory) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op.current?.toggle(e);
-                setSelectedId(rowData.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
-    const optionsTemplate2 = useCallback((rowData: CategoryDetail) => (
-        <span
-            className="flex justify-content-center"
-            onClick={(e) => {
-                op2.current?.toggle(e);
-                setSelectedDetailId(rowData.id);
-            }}
-        >
-            <i className="pi pi-ellipsis-v"></i>
-        </span>
-    ), []);
-
-    const acceptCtg = useCallback(async () => {
+    const acceptCtg = useCallback(async (id?: string) => {
         try {
-            const deleteCtg = await catalogApi.deleteCategory(selectedId || "");
+            const deleteCtg = await catalogApi.deleteCategory(id || "");
             if (deleteCtg.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thông báo",
                     detail: "Xóa bản ghi thành công !",
@@ -154,7 +123,7 @@ function Category() {
                 });
                 fetchData();
             } else {
-                toast.current?.show({
+                toast.show({
                     severity: "error",
                     summary: "Thông báo",
                     detail: deleteCtg.message || "Không thành công !",
@@ -162,21 +131,21 @@ function Category() {
                 });
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedId, fetchData]);
+    }, [toast, fetchData]);
 
-    const acceptCtgDetail = useCallback(async () => {
+    const acceptCtgDetail = useCallback(async (id?: string) => {
         try {
             const deleteCtg = await catalogApi.deleteCategoryDetail(
-                selectedDetailId || ""
+                id || ""
             );
-            toast.current?.show({
+            toast.show({
                 severity:
                     deleteCtg.status === "success" ? "success" : "error",
                 summary: "Thông báo",
@@ -187,38 +156,38 @@ function Category() {
                 fetchData();
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [selectedDetailId, fetchData]);
+    }, [toast, fetchData]);
 
-    const confirmDelete = useCallback(() => {
+    const confirmDelete = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: acceptCtg,
+            accept: () => acceptCtg(id),
         });
-    }, [acceptCtg]);
+    }, [acceptCtg, confirmDialog]);
 
-    const confirmDeleteCtgDetail = useCallback(() => {
+    const confirmDeleteCtgDetail = useCallback((id?: string) => {
         confirmDialog({
             header: "Xác nhận",
             message: "Bạn muốn xóa bản ghi này không ?",
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
-            accept: acceptCtgDetail,
+            accept: () => acceptCtgDetail(id),
         });
-    }, [acceptCtgDetail]);
+    }, [acceptCtgDetail, confirmDialog]);
 
     const uploadAvatar = useCallback(async (): Promise<void> => {
         showSpinner();
@@ -228,20 +197,20 @@ function Category() {
         }
     }, [image, showSpinner, hideSpinner]);
 
-    const fetchCtgDetail = useCallback(async () => {
+    const fetchCtgDetail = useCallback(async (id?: string) => {
         try {
-            const detail = await catalogApi.getCategoryDetail(selectedId || "");
+            const detail = await catalogApi.getCategoryDetail(id || "");
             setDetailCtg(detail.data);
             setImageUrl(detail.data.img);
         } catch (error) {
             console.log(error);
         }
-    }, [selectedId]);
+    }, []);
 
-    const fetchCtgDetailDetail = useCallback(async () => {
+    const fetchCtgDetailDetail = useCallback(async (id?: string) => {
         try {
             const detail = await catalogApi.getCategoryDetailDetail(
-                selectedDetailId || ""
+                id || ""
             );
             setDetailDetailCtg(() => ({
                 ...detail.data,
@@ -250,19 +219,21 @@ function Category() {
         } catch (error) {
             console.log(error);
         }
-    }, [selectedDetailId]);
+    }, []);
 
-    const viewCtgDetail = useCallback(() => {
-        fetchCtgDetail();
+    const viewCtgDetail = useCallback((id?: string) => {
+        setSelectedId(id);
+        fetchCtgDetail(id);
         setVisibleRight(true);
     }, [fetchCtgDetail]);
 
-    const handleEditDetailDetailCtg = useCallback(() => {
-        fetchCtgDetailDetail();
+    const handleEditDetailDetailCtg = useCallback((id?: string) => {
+        setSelectedDetailId(id);
+        fetchCtgDetailDetail(id);
         setVisibleLeft(true);
     }, [fetchCtgDetailDetail]);
 
-    const handleCtgChange = useCallback((e: React.ChangeEvent<HTMLInputElement> | CheckboxChangeEvent) => {
+    const handleCtgChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
         const { name, checked, value } = e.target;
         setDetailCtg((prev) => ({
             ...prev,
@@ -297,7 +268,7 @@ function Category() {
         try {
             const response = await catalogApi.postCategory(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail:
@@ -313,7 +284,7 @@ function Category() {
         } catch (error) {
             console.log(error);
         }
-    }, [detailCtg, isChangeAvatar, image, selectedId, uploadAvatar, fetchData]);
+    }, [detailCtg, isChangeAvatar, image?.name, selectedId, toast, fetchData, uploadAvatar]);
 
     const submitDetailDetail = useCallback(async () => {
         const data: any = { ...detailDetailCtg };
@@ -325,7 +296,7 @@ function Category() {
         try {
             const response = await catalogApi.postCategoryDetail(data);
             if (response.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail:
@@ -336,14 +307,14 @@ function Category() {
                 setVisibleLeft(false);
             }
         } catch (error) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Thông báo",
                 detail: "Không thành công !",
                 life: 2000,
             });
         }
-    }, [detailDetailCtg, selectedDetailId, fetchData]);
+    }, [detailDetailCtg, selectedDetailId, toast, fetchData]);
 
     const handleAddCtg = useCallback(() => {
         setSelectedId(undefined);
@@ -352,54 +323,43 @@ function Category() {
         setImageUrl("");
     }, []);
 
-    const addCtgDetail = useCallback(() => {
+    const addCtgDetail = useCallback((categoryId?: string) => {
+        setSelectedId(categoryId);
         setVisibleLeft(true);
         const newData: CategoryDetail = new CategoryDetail();
-        newData.category_id = selectedId || "";
+        newData.category_id = categoryId || "";
         setDetailDetailCtg(newData);
-    }, [selectedId]);
+    }, []);
 
     const rowExpansionTemplate = useCallback((data: CombinedCategory) => {
         return (
-            <>
-                <div>
-                    <Table
-                        scroll={{ x: "max-content" }}
-                        rowKey="id"
-                        columns={[
-                            { title: "#", render: (_, __, index) => index + 1, className: "w-4rem" },
-                            { title: "Loại chi tiết", dataIndex: "name", render: clampText },
-                            { title: "Số sản phẩm", dataIndex: "product_count", render: clampText },
-                            { title: "Phiên bản", dataIndex: "size", render: clampText },
-                            { key: "options", render: (_, row: CategoryDetail) => optionsTemplate2(row) }
-                        ]}
-                        dataSource={data.childs}
-                        pagination={false}
-                    />
-                </div>
-                <OverlayPanel ref={op2}>
-                    <div
-                        className="sort_option"
-                        onClick={handleEditDetailDetailCtg}
-                    >
-                        <span className="mr-2">
-                            <i className="pi pi-pencil"></i>
-                        </span>
-                        Chỉnh sửa
-                    </div>
-                    <div
-                        className="sort_option"
-                        onClick={confirmDeleteCtgDetail}
-                    >
-                        <span className="mr-2">
-                            <i className="pi pi-trash text-red-500"></i>
-                        </span>
-                        Xóa
-                    </div>
-                </OverlayPanel>
-            </>
+            <div>
+                <Table
+                    scroll={{ x: "max-content" }}
+                    rowKey="id"
+                    columns={[
+                        { title: "#", render: (_, __, index) => index + 1, className: "w-4rem" },
+                        { title: "Loại chi tiết", dataIndex: "name", render: clampText },
+                        { title: "Số sản phẩm", dataIndex: "product_count", render: clampText },
+                        { title: "Phiên bản", dataIndex: "size", render: clampText },
+                        {
+                            key: "options",
+                            render: (_, row: CategoryDetail) => (
+                                <RowActionMenu
+                                    actions={[
+                                        { key: "edit", icon: <EditOutlined />, label: "Chỉnh sửa", onClick: () => handleEditDetailDetailCtg(row.id) },
+                                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDeleteCtgDetail(row.id) }
+                                    ]}
+                                />
+                            )
+                        }
+                    ]}
+                    dataSource={data.childs}
+                    pagination={false}
+                />
+            </div>
         );
-    }, [optionsTemplate2, handleEditDetailDetailCtg, confirmDeleteCtgDetail]);
+    }, [handleEditDetailDetailCtg, confirmDeleteCtgDetail]);
 
     const openImagePicker = useCallback(() => {
         setShowImagePicker(true);
@@ -423,16 +383,25 @@ function Category() {
         { title: "STT", dataIndex: "order", render: clampText },
         { title: "Trạng thái", render: (_, row) => statusTemplate(row) },
         { title: "HT Trang chủ", render: (_, row) => showHomeTemplate(row) },
-        { key: "options", render: (_, row) => optionsTemplate(row) }
+        {
+            key: "options",
+            render: (_, row) => (
+                <RowActionMenu
+                    actions={[
+                        { key: "add", icon: <PlusOutlined style={{ color: "#007bff" }} />, label: "Thêm", onClick: () => addCtgDetail(row.id) },
+                        { key: "edit", icon: <EditOutlined />, label: "Chỉnh sửa", onClick: () => viewCtgDetail(row.id) },
+                        { key: "delete", icon: <DeleteOutlined className="text-red-500" />, label: "Xóa", onClick: () => confirmDelete(row.id) }
+                    ]}
+                />
+            )
+        }
     ];
 
     return (
         <>
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="wrapper">
                 <div className="header">
-                    <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                    <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                     <div className="grid">
                         <div className="col-6 header-left flex">
                             <div className="empty"></div>
@@ -442,11 +411,9 @@ function Category() {
                         </div>
                         <div className="col-6 header-right flex align-items-center justify-content-end">
                             <div className="add-btn">
-                                <Button
-                                    onClick={handleAddCtg}
-                                    label="Thêm mới"
-                                    icon="pi pi-plus"
-                                />
+                                <Button type="primary" icon={<PlusOutlined />} onClick={handleAddCtg}>
+                                    Thêm mới
+                                </Button>
                             </div>
                         </div>
                     </div>
@@ -470,35 +437,7 @@ function Category() {
                     </div>
                 </div>
             </div>
-            <OverlayPanel ref={op}>
-                <div className="sort_option" onClick={addCtgDetail}>
-                    <span className="mr-2">
-                        <i
-                            className="pi pi-plus"
-                            style={{ color: "#007bff" }}
-                        ></i>
-                    </span>
-                    Thêm
-                </div>
-                <div className="sort_option" onClick={viewCtgDetail}>
-                    <span className="mr-2">
-                        <i className="pi pi-pencil"></i>
-                    </span>
-                    Chỉnh sửa
-                </div>
-                <div className="sort_option" onClick={confirmDelete}>
-                    <span className="mr-2">
-                        <i className="pi pi-trash text-red-500"></i>
-                    </span>
-                    Xóa
-                </div>
-            </OverlayPanel>
-            <Sidebar
-                visible={visibleRight}
-                className="w-6"
-                position="right"
-                onHide={() => setVisibleRight(false)}
-            >
+            <AdminDrawer open={visibleRight} onClose={() => setVisibleRight(false)}>
                 <h2>Loại</h2>
                 <div className="grid catgory">
                     <div className="col-12 avatar">
@@ -511,7 +450,7 @@ function Category() {
                     </div>
                     <div className="col-6">
                         <div>Mã</div>
-                        <InputText
+                        <Input
                             className="w-full"
                             value={detailCtg.code}
                             name="code"
@@ -521,7 +460,7 @@ function Category() {
                     </div>
                     <div className="col-6">
                         <div>Tên</div>
-                        <InputText
+                        <Input
                             className="w-full"
                             value={detailCtg.name}
                             name="name"
@@ -530,7 +469,7 @@ function Category() {
                     </div>
                     <div className="col-6">
                         <div>STT</div>
-                        <InputText
+                        <Input
                             className="w-full"
                             value={detailCtg.order.toString()}
                             name="order"
@@ -543,7 +482,7 @@ function Category() {
                             name="status"
                             onChange={handleCtgChange}
                             checked={detailCtg.status === 1 ? true : false}
-                        ></Checkbox>
+                        />
                     </div>
                     <div className="col-3">
                         <div>Hiển thị Trang chủ</div>
@@ -553,18 +492,15 @@ function Category() {
                             checked={
                                 detailCtg.is_show_home === 1 ? true : false
                             }
-                        ></Checkbox>
+                        />
                     </div>
                 </div>
                 <div className="flex mt-5 mr-2 justify-content-end">
-                    <div
-                        className="cancel-btn mr-2"
-                        onClick={() => setVisibleRight(false)}
-                    >
-                        <Button label="Hủy" style={{ height: "40px" }} />
+                    <div className="cancel-btn mr-2">
+                        <Button onClick={() => setVisibleRight(false)}>Hủy</Button>
                     </div>
-                    <div className="save-btn" onClick={handleSaveDetailCtg}>
-                        <Button label="Lưu" style={{ height: "40px" }} />
+                    <div className="save-btn">
+                        <Button type="primary" onClick={handleSaveDetailCtg}>Lưu</Button>
                     </div>
                 </div>
                 <ImagePickerDialog
@@ -573,31 +509,31 @@ function Category() {
                     onImageSelect={handleImageSelect}
                     title="Chọn ảnh từ thư viện"
                 />
-            </Sidebar>
+            </AdminDrawer>
 
-            <Dialog
-                header="Loại chi tiết"
-                draggable={false}
-                visible={visibleLeft}
-                style={{ width: "600px" }}
-                onHide={() => {
-                    if (!visibleLeft) return;
-                    setVisibleLeft(false);
-                }}
+            <Modal
+                title="Loại chi tiết"
+                open={visibleLeft}
+                width={600}
+                centered
+                maskClosable={false}
+                destroyOnHidden
+                footer={null}
+                onCancel={() => setVisibleLeft(false)}
             >
                 <div className="grid">
                     <div className="col-12">
                         <div>Loại</div>
-                        <Dropdown
+                        <Select
                             className="w-full"
                             options={listCtg}
-                            value={detailDetailCtg.category_id}
+                            value={knownValue(listCtg, detailDetailCtg.category_id)}
                             disabled={true}
                         />
                     </div>
                     <div className="col-12">
                         <div>Tên</div>
-                        <InputText
+                        <Input
                             className="w-full"
                             name="name"
                             value={detailDetailCtg.name}
@@ -606,21 +542,26 @@ function Category() {
                     </div>
                     <div className="col-12">
                         <div>Phân loại</div>
-                        <Chips value={detailDetailCtg.size} onChange={(e) => handleChangeSize(e.value)} />
+                        {/* Gõ rồi Enter để thêm một phiên bản. */}
+                        <Select
+                            mode="tags"
+                            className="chips-input w-full"
+                            open={false}
+                            suffixIcon={null}
+                            value={Array.isArray(detailDetailCtg.size) ? detailDetailCtg.size : []}
+                            onChange={handleChangeSize}
+                        />
                     </div>
                 </div>
                 <div className="flex mt-5 mr-2 justify-content-end">
-                    <div
-                        className="cancel-btn mr-2"
-                        onClick={() => setVisibleLeft(false)}
-                    >
-                        <Button label="Hủy" style={{ height: "40px" }} />
+                    <div className="cancel-btn mr-2">
+                        <Button onClick={() => setVisibleLeft(false)}>Hủy</Button>
                     </div>
-                    <div className="save-btn" onClick={submitDetailDetail}>
-                        <Button label="Lưu" style={{ height: "40px" }} />
+                    <div className="save-btn">
+                        <Button type="primary" onClick={submitDetailDetail}>Lưu</Button>
                     </div>
                 </div>
-            </Dialog>
+            </Modal>
         </>
     );
 }

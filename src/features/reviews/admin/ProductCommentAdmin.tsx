@@ -1,21 +1,17 @@
-import { Table, TableColumnsType } from "antd";
-import { BreadCrumb } from "primereact/breadcrumb";
-import { Button } from "primereact/button";
-import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { Dropdown, DropdownChangeEvent } from "primereact/dropdown";
-import { InputSwitch } from "primereact/inputswitch";
-import { InputText } from "primereact/inputtext";
-import { Rating } from "primereact/rating";
-import { Toast } from "primereact/toast";
+import { Button, Rate, Select, Switch, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ProductCommentItem } from "../types";
 import { reviewsApi } from "../api";
 import { clampText } from "../../../shared/ui/clampText";
 import { clampOffset, offsetToPage, pageToOffset } from "../../../shared/utils/pagination";
+import { DeleteOutlined, InfoCircleOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
+import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import SearchBox from "../../../shared/ui/SearchBox";
+import { useToast } from "../../../shared/ui/useToast";
+import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./ProductCommentAdmin.scss";
 
-const HOME_BREADCRUMB = { icon: "pi pi-home", url: "" };
 const BREADCRUMB_ITEMS = [{ label: "Bình luận" }];
 
 const STATUS_OPTIONS = [
@@ -36,13 +32,18 @@ const productNameTemplate = (rowData: ProductCommentItem) => (
 );
 
 const ratingTemplate = (rowData: ProductCommentItem) => (
-    <Rating value={rowData.rating} readOnly cancel={false} />
+    <Rate
+        disabled
+        value={rowData.rating}
+        character={({ index = 0 }) => (index < rowData.rating ? <StarFilled /> : <StarOutlined />)}
+    />
 );
 
 const dateTemplate = (rowData: ProductCommentItem) => formatDate(rowData.created_at);
 
 function ProductCommentAdmin() {
-    const toast = useRef<Toast>(null);
+    const toast = useToast();
+    const confirmDialog = useConfirm();
 
     const [list, setList] = useState<ProductCommentItem[]>([]);
     const [recordsTotal, setRecordsTotal] = useState(0);
@@ -84,20 +85,14 @@ function ProductCommentAdmin() {
         setSearch(searchInput.trim());
     }, [searchInput]);
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === "Enter") {
-            searchHandler();
-        }
-    }, [searchHandler]);
-
     const onPageChange = useCallback((page: number, pageSize: number) => {
         setFirst(pageToOffset(page, pageSize, rows));
         setRows(pageSize);
     }, [rows]);
 
-    const handleStatusFilterChange = useCallback((e: DropdownChangeEvent) => {
+    const handleStatusFilterChange = useCallback((value: number) => {
         setFirst(0);
-        setStatus(e.value);
+        setStatus(value);
     }, []);
 
     const handleToggleStatus = useCallback(async (rowData: ProductCommentItem) => {
@@ -105,7 +100,7 @@ function ProductCommentAdmin() {
         try {
             const response = await reviewsApi.updateCommentStatus({ id: rowData.id, status: nextStatus });
             if (response?.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: nextStatus === 1 ? "Đã hiện bình luận" : "Đã ẩn bình luận",
@@ -116,20 +111,20 @@ function ProductCommentAdmin() {
                 throw new Error("update failed");
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể cập nhật trạng thái. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [fetchList]);
+    }, [fetchList, toast]);
 
     const handleDelete = useCallback(async (rowData: ProductCommentItem) => {
         try {
             const response = await reviewsApi.deleteComment(rowData.id);
             if (response?.status === "success") {
-                toast.current?.show({
+                toast.show({
                     severity: "success",
                     summary: "Thành công",
                     detail: "Đã xóa bình luận",
@@ -140,26 +135,26 @@ function ProductCommentAdmin() {
                 throw new Error("delete failed");
             }
         } catch (err) {
-            toast.current?.show({
+            toast.show({
                 severity: "error",
                 summary: "Lỗi",
                 detail: "Không thể xóa bình luận. Vui lòng thử lại.",
                 life: 2000
             });
         }
-    }, [fetchList]);
+    }, [fetchList, toast]);
 
     const confirmDelete = useCallback((rowData: ProductCommentItem) => {
         confirmDialog({
             header: "Xác nhận",
             message: `Bạn muốn xóa bình luận của "${rowData.name}" không?`,
-            icon: "pi pi-info-circle",
-            acceptClassName: "p-button-danger",
+            icon: <InfoCircleOutlined />,
+            danger: true,
             acceptLabel: "Xóa",
             rejectLabel: "Hủy",
             accept: () => handleDelete(rowData)
         });
-    }, [handleDelete]);
+    }, [confirmDialog, handleDelete]);
 
     const nameTemplate = useCallback((rowData: ProductCommentItem) => (
         <div className="comment-name-cell">
@@ -169,13 +164,17 @@ function ProductCommentAdmin() {
     ), []);
 
     const statusTemplate = useCallback((rowData: ProductCommentItem) => (
-        <InputSwitch checked={rowData.status === 1} onChange={() => handleToggleStatus(rowData)} />
+        <Switch checked={rowData.status === 1} onChange={() => handleToggleStatus(rowData)} />
     ), [handleToggleStatus]);
 
     const actionTemplate = useCallback((rowData: ProductCommentItem) => (
         <Button
-            icon="pi pi-trash"
-            className="p-button-text p-button-danger"
+            type="text"
+            danger
+            block
+            className="table-action"
+            icon={<DeleteOutlined />}
+            aria-label="Xóa"
             onClick={() => confirmDelete(rowData)}
         />
     ), [confirmDelete]);
@@ -192,30 +191,27 @@ function ProductCommentAdmin() {
 
     return (
         <div className="wrapper comment-admin">
-            <Toast ref={toast} />
-            <ConfirmDialog />
             <div className="header">
-                <BreadCrumb model={BREADCRUMB_ITEMS} home={HOME_BREADCRUMB} />
+                <AppBreadcrumb items={BREADCRUMB_ITEMS} />
                 <div className="grid">
                     <div className="col-6 header-left flex">
                         <div className="empty"></div>
                         <div className="main-title flex align-items-center ml-2">Bình luận sản phẩm</div>
                     </div>
                     <div className="col-6 header-right flex align-items-center justify-content-end gap-2">
-                        <div className="search-btn flex">
-                            <InputText
-                                placeholder="Nhập tên hoặc SĐT"
-                                value={searchInput}
-                                onKeyDown={handleKeyDown}
-                                onChange={(e) => setSearchInput(e.target.value)}
-                            />
-                            <Button onClick={searchHandler} icon="pi pi-search" />
-                        </div>
-                        <Dropdown
+                        <SearchBox
+                            placeholder="Nhập tên hoặc SĐT"
+                            value={searchInput}
+                            onChange={setSearchInput}
+                            onSearch={searchHandler}
+                        />
+                        <Select
+                            className="header-select"
                             value={status}
                             options={STATUS_OPTIONS}
                             onChange={handleStatusFilterChange}
                             placeholder="Trạng thái"
+                            popupMatchSelectWidth={false}
                         />
                     </div>
                 </div>

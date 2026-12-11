@@ -1,9 +1,7 @@
-import { Editor } from "@tinymce/tinymce-react";
-import { Button, Checkbox, Input } from "antd";
+import { Button, Checkbox, Form, Input } from "antd";
 import queryString from 'query-string';
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { Editor as TinyMCEEditor } from "tinymce";
 import { NewsDetail } from "../types";
 import { useSpinner } from "../../../core/spinner/SpinnerContext";
 import { uploadImage } from "../../../core/storage/uploadImage";
@@ -11,6 +9,9 @@ import { newsApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import { useToast } from "../../../shared/ui/useToast";
 import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import AppForm from "../../../shared/ui/form/AppForm";
+import RichTextField from "../../../shared/ui/form/RichTextField";
+import { flagField } from "../../../shared/utils/formRules";
 
 const EMPTY_IMAGE_URL = "https://hochieuqua7.web.app/images/admin/setting/slide/empty-image.png";
 
@@ -59,7 +60,8 @@ const NewsAdminDetail = () => {
     const [newsDetail, setNewsDetail] = useState<NewsDetail>(
         new NewsDetail()
     );
-    const editorRef = useRef<TinyMCEEditor | null>(null);
+    // Đổi key để dựng lại form khi dữ liệu bài viết tải xong (giá trị đầu của form lấy từ state).
+    const [formKey, setFormKey] = useState(0);
     const breadcrumbItems = [
         { label: "Sản phẩm" },
         { label: !!newsId ? "Chi tiết" : "Thêm mới" },
@@ -74,6 +76,7 @@ const NewsAdminDetail = () => {
                 const detailBanner = await newsApi.getNewsDetail(queryParam);
                 setNewsDetail(detailBanner.data);
                 setImageUrl(detailBanner.data.thumbnailUrl);
+                setFormKey((key) => key + 1);
             } catch (error) {
                 console.log(error);
             }
@@ -81,21 +84,6 @@ const NewsAdminDetail = () => {
 
         fetchDetailNews();
     }, [newsId]);
-
-    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
-        const { name, checked, value } = e.target;
-        setNewsDetail((prev) => ({
-            ...prev,
-            [name as string]: value != null ? value : checked ? 1 : 0,
-        }));
-    }, []);
-
-    const handleEditorChange = useCallback((content: string, key: 'excerpt' | 'contentHtml') => {
-        setNewsDetail((prev) => ({
-            ...prev,
-            [key]: content,
-        }));
-    }, []);
 
     const uploadAvatar = useCallback(async (): Promise<void> => {
         showSpinner();
@@ -105,8 +93,9 @@ const NewsAdminDetail = () => {
         }
     }, [image, showSpinner, hideSpinner]);
 
-    const handleSubmit = useCallback(async () => {
-        const data: any = newsDetail;
+    const handleSubmit = useCallback(async (values: Pick<NewsDetail, "title" | "slug" | "status" | "excerpt" | "contentHtml">) => {
+        // Gửi bản sao để không làm hỏng state (trước đây delete trực tiếp trên state nên mất id khi lưu lỗi).
+        const data: any = { ...newsDetail, ...values };
         data.thumbnailUrl = isChangeAvatar
             ? image?.name
             : newsDetail.thumbnailUrl;
@@ -137,6 +126,12 @@ const NewsAdminDetail = () => {
                 });
             }
         } catch (error) {
+            toast.show({
+                severity: "error",
+                summary: "Thông báo",
+                detail: "Không thành công !",
+                life: 2000,
+            });
         }
     }, [newsDetail, isChangeAvatar, image?.name, newsId, toast, uploadAvatar, navigate]);
 
@@ -160,7 +155,18 @@ const NewsAdminDetail = () => {
     }, [navigate]);
 
     return (
-        <>
+        <AppForm
+            key={formKey}
+            className="form-inherit-text"
+            initialValues={{
+                title: newsDetail.title,
+                slug: newsDetail.slug,
+                status: newsDetail.status,
+                excerpt: newsDetail.excerpt,
+                contentHtml: newsDetail.contentHtml,
+            }}
+            onFinish={handleSubmit}
+        >
             <div className="grid banner detail-wrapper">
                 <div className="header mb-3 w-full">
                     <AppBreadcrumb items={breadcrumbItems} />
@@ -176,7 +182,7 @@ const NewsAdminDetail = () => {
                                 <Button onClick={handleBack}>Hủy</Button>
                             </div>
                             <div className="save-btn">
-                                <Button type="primary" onClick={handleSubmit}>Lưu</Button>
+                                <Button type="primary" htmlType="submit">Lưu</Button>
                             </div>
                         </div>
                     </div>
@@ -191,60 +197,33 @@ const NewsAdminDetail = () => {
                 </div>
                 <div className="col-12">
                     <div>Tiêu đề</div>
-                    <Input
-                        className="w-full"
-                        value={newsDetail.title}
-                        name="title"
-                        onChange={handleChange}
-                    />
+                    <Form.Item name="title" noStyle>
+                        <Input className="w-full" name="title" />
+                    </Form.Item>
                 </div>
                 <div className="col-12">
                     <div>Slug</div>
-                    <Input
-                        className="w-full"
-                        value={newsDetail.slug}
-                        name="slug"
-                        disabled={!!newsId}
-                        onChange={handleChange}
-                    />
+                    <Form.Item name="slug" noStyle>
+                        <Input className="w-full" name="slug" disabled={!!newsId} />
+                    </Form.Item>
                 </div>
                 <div className="col-12">
                     <div>Hiển thị</div>
-                    <Checkbox
-                        name="status"
-                        onChange={handleChange}
-                        checked={
-                            newsDetail.status === 1 ? true : false
-                        }
-                    />
+                    <Form.Item name="status" noStyle {...flagField}>
+                        <Checkbox name="status" />
+                    </Form.Item>
                 </div>
                 <div className="col-12">
                     <div>Mô tả ngắn</div>
-                    <Editor
-                        apiKey={process.env.REACT_APP_TINY_KEY}
-                        onInit={(_evt, editor) =>
-                            (editorRef.current = editor)
-                        }
-                        value={newsDetail.excerpt}
-                        init={EXCERPT_EDITOR_INIT}
-                        onEditorChange={
-                            (content) => handleEditorChange(content, 'excerpt')
-                        }
-                    />
+                    <Form.Item name="excerpt" noStyle>
+                        <RichTextField init={EXCERPT_EDITOR_INIT} />
+                    </Form.Item>
                 </div>
                 <div className="col-12">
                     <div>Nội dung Bài viết</div>
-                    <Editor
-                        apiKey={process.env.REACT_APP_TINY_KEY}
-                        onInit={(_evt, editor) =>
-                            (editorRef.current = editor)
-                        }
-                        value={newsDetail.contentHtml}
-                        init={CONTENT_EDITOR_INIT}
-                        onEditorChange={
-                            (content) => handleEditorChange(content, 'contentHtml')
-                        }
-                    />
+                    <Form.Item name="contentHtml" noStyle>
+                        <RichTextField init={CONTENT_EDITOR_INIT} />
+                    </Form.Item>
                 </div>
             </div>
             <ImagePickerDialog
@@ -253,7 +232,7 @@ const NewsAdminDetail = () => {
                 onImageSelect={handleImageSelect}
                 title="Chọn ảnh từ thư viện"
             />
-        </>
+        </AppForm>
     )
 }
 

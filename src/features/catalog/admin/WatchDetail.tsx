@@ -1,17 +1,18 @@
-import { Editor } from "@tinymce/tinymce-react";
 import { DeleteOutlined, PictureOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Input, Select, Tabs } from "antd";
+import { Button, Checkbox, Form, Input, Select, Tabs } from "antd";
 import queryString from "query-string";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { Editor as TinyMCEEditor } from "tinymce";
-import { Category, CategoryDetail, DropdownInterface, ItemDetail } from "../types";
+import { Category, CategoryDetail, DropdownInterface, ItemDetail, SubImage } from "../types";
 import { catalogApi } from "../api";
 import ImagePickerDialog from "../../../core/storage/ImagePickerDialog";
 import { useToast } from "../../../shared/ui/useToast";
 import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 import MultiSelect from "../../../shared/ui/MultiSelect";
-import { intKeyFilter } from "../../../shared/utils/intKeyFilter";
+import AppForm from "../../../shared/ui/form/AppForm";
+import IntegerInput from "../../../shared/ui/form/IntegerInput";
+import RichTextField from "../../../shared/ui/form/RichTextField";
+import { flagField } from "../../../shared/utils/formRules";
 import { knownValue } from "../../../shared/utils/options";
 import "./WatchDetail.scss";
 
@@ -57,6 +58,9 @@ interface CategoryOption {
     code: string;
 }
 
+// Giá trị đầu của form (size là mảng phiên bản; lúc gửi mới nối lại thành chuỗi).
+const INITIAL_VALUES = { ...new ItemDetail(), size: [] as string[] };
+
 function WatchDetail() {
     const navigate = useNavigate();
     const [image, setImage] = useState<File | null>(null);
@@ -65,15 +69,19 @@ function WatchDetail() {
     const [showImagePicker, setShowImagePicker] = useState<boolean>(false);
     const [showSubImagePicker, setShowSubImagePicker] = useState<boolean>(false);
     const [selectedSubImageIndex, setSelectedSubImageIndex] = useState<number>(-1);
-    const [formData, setFormData] = useState<ItemDetail>(new ItemDetail());
+    const [form] = Form.useForm();
+    // Bản ghi gốc từ server; giá trị người dùng sửa nằm trong form, ảnh phụ giữ ở listImages.
+    const [record, setRecord] = useState<ItemDetail>(new ItemDetail());
+    const [listImages, setListImages] = useState<SubImage[]>([]);
+    const categoryCode: string | undefined = Form.useWatch("category_code", form);
+    const categoryId: string | undefined = Form.useWatch("category_id", form);
+    const categoryDetailId: string | undefined = Form.useWatch("category_detail_id", form);
     const [categoryList, setCategoryList] = useState<CategoryOption[]>([]);
     const [categoryDetailList, setCategoryDetailList] = useState<
         CategoryDetail[]
     >([]);
     const [categoryDetailOptions, setCategoryDetailOptions] = useState<DropdownInterface[]>([]);
     const [sizeOptions, setSizeOptions] = useState<DropdownInterface[]>([]);
-    const [selectedSizes, setSelectedSizes] = useState<string[]>([]);
-    const editorRef = useRef<TinyMCEEditor | null>(null);
     const toast = useToast();
     // them moi se ko co productId nen se check (productId)
     const { productId } = useParams<{ productId?: string }>();
@@ -98,14 +106,16 @@ function WatchDetail() {
         const fetchDetailProduct = async (id: string) => {
             try {
                 const productDetail = await catalogApi.getProductDetail(id);
-                setFormData(productDetail.data);
-                setImageUrl(productDetail.data.img);
+                const data: ItemDetail = productDetail.data;
+                setRecord(data);
+                setListImages(data.listImages ?? []);
+                setImageUrl(data.img as string);
 
                 // Parse existing size string to array for multi-select
-                if (productDetail.data.size) {
-                    const sizes = productDetail.data.size.split(',').map((s: string) => s.trim()).filter((s: string) => s);
-                    setSelectedSizes(sizes);
-                }
+                const sizes = data.size
+                    ? data.size.split(',').map((s: string) => s.trim()).filter((s: string) => s)
+                    : [];
+                form.setFieldsValue({ ...data, size: sizes });
             } catch (error) {
                 console.log(error);
             }
@@ -132,12 +142,12 @@ function WatchDetail() {
     }, []);
 
     useEffect(() => {
-        if (!formData.category_id) return;
+        if (!categoryId) return;
 
         const fetchCategoryDetail = async () => {
             try {
                 const queryParams = queryString.stringify({
-                    category_code: formData.category_code,
+                    category_code: categoryCode,
                 });
                 const categoryDetailList = await catalogApi.getCategoryDetailList(
                     queryParams
@@ -156,14 +166,14 @@ function WatchDetail() {
 
         fetchCategoryDetail();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [formData.category_code]);
+    }, [categoryCode]);
 
     useEffect(() => {
         // Load size options when category details are loaded and there's a selected category detail
-        if (categoryDetailList.length > 0 && formData.category_detail_id) {
-            loadSizeOptions(formData.category_detail_id, categoryDetailList);
+        if (categoryDetailList.length > 0 && categoryDetailId) {
+            loadSizeOptions(categoryDetailId, categoryDetailList);
         }
-    }, [categoryDetailList, formData.category_detail_id, loadSizeOptions]);
+    }, [categoryDetailList, categoryDetailId, loadSizeOptions]);
 
     const handleImageSelect = useCallback((selectedImageUrl: string) => {
         setImageUrl(selectedImageUrl);
@@ -191,8 +201,8 @@ function WatchDetail() {
     }, []);
 
     const handleSubImageSelect = useCallback((selectedImageUrl: string) => {
-        setFormData((prev) => {
-            const newListImages = [...prev.listImages];
+        setListImages((prev) => {
+            const newListImages = [...prev];
             if (selectedSubImageIndex === -1) {
                 newListImages.push({ imgSource: selectedImageUrl });
             } else {
@@ -201,68 +211,44 @@ function WatchDetail() {
                     imgSource: selectedImageUrl,
                 };
             }
-            return { ...prev, listImages: newListImages };
+            return newListImages;
         });
         handleSubImagePickerHide();
     }, [selectedSubImageIndex, handleSubImagePickerHide]);
 
-    const handleCategoryChange = useCallback((option?: CategoryOption) => {
+    const handleCategoryChange = useCallback((code: string) => {
+        const option = categoryList.find((item) => item.code === code);
         if (!option) return;
-        setFormData((prevFormData) => ({
-            ...prevFormData,
-            category_code: option.code,
-            category_id: option.value,
-        }));
+        // Ô Loại (category_code) do Form.Item giữ; category_id đi kèm được cập nhật ở đây.
+        form.setFieldsValue({ category_id: option.value, size: [] });
         setCategoryDetailList([]);
         setCategoryDetailOptions([]);
         setSizeOptions([]);
-        setSelectedSizes([]);
-    }, []);
+    }, [categoryList, form]);
 
     const handleCategoryDetailChange = useCallback((value: string) => {
-        setFormData((prevFormData) => ({
-            ...prevFormData,
-            category_detail_id: value,
-        }));
-
         // Load size options from selected category detail
         loadSizeOptions(value, categoryDetailList);
-        setSelectedSizes([]);
-    }, [loadSizeOptions, categoryDetailList]);
-
-    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
-        const { name, checked, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name as string]: value != null ? value : checked ? 1 : 0,
-        }));
-    }, []);
-
-    const handleSizeChange = useCallback((value: string[]) => {
-        setSelectedSizes(value);
-        // Convert array to comma-separated string for formData
-        setFormData((prev) => ({
-            ...prev,
-            size: value.join(',')
-        }));
-    }, []);
-
-    const handleEditorChange = useCallback((content: string, key: "description" | "specs") => {
-        setFormData((prev) => ({
-            ...prev,
-            [key]: content,
-        }));
-    }, []);
+        form.setFieldsValue({ size: [] });
+    }, [loadSizeOptions, categoryDetailList, form]);
 
     const handleBack = useCallback(() => {
         navigate(-1);
     }, [navigate]);
 
     const handleSubmit = useCallback(async () => {
-        const data: any = formData;
+        // Gộp bản ghi gốc với giá trị trong form (kể cả ô ở tab chưa mở) thành một bản sao để gửi,
+        // không sửa trực tiếp state (trước đây delete trên state nên mất mã loại khi lưu lỗi).
+        const values = form.getFieldsValue(true);
+        const data: any = {
+            ...record,
+            ...values,
+            size: Array.isArray(values.size) ? values.size.join(',') : values.size,
+            listImages,
+        };
         data.img = isChangeAvatar
             ? image?.name
-            : formData.img;
+            : record.img;
         delete data.category_code;
         delete data.category_detail_name;
         if (!productId) {
@@ -280,6 +266,13 @@ function WatchDetail() {
                         " thành công !",
                 });
                 navigate(-1);
+            } else {
+                toast.show({
+                    severity: "error",
+                    summary: "Thông báo",
+                    detail: response.message || "Không thành công !",
+                    life: 2000,
+                });
             }
         } catch (error) {
             toast.show({
@@ -289,18 +282,23 @@ function WatchDetail() {
                 life: 2000,
             });
         }
-    }, [formData, isChangeAvatar, image?.name, productId, toast, navigate]);
+    }, [form, record, listImages, isChangeAvatar, image?.name, productId, toast, navigate]);
 
     const handleDeleteSubImage = useCallback((index: number) => {
-        setFormData((prev) => {
-            const newListImages = [...prev.listImages];
+        setListImages((prev) => {
+            const newListImages = [...prev];
             newListImages.splice(index, 1);
-            return { ...prev, listImages: newListImages };
+            return newListImages;
         });
     }, []);
 
     return (
-        <>
+        <AppForm
+            form={form}
+            className="form-inherit-text"
+            initialValues={INITIAL_VALUES}
+            onFinish={handleSubmit}
+        >
             <div className="detail-wrapper product-detail">
                 <div className="header mb-3">
                     <AppBreadcrumb items={breadcrumbItems} />
@@ -316,7 +314,7 @@ function WatchDetail() {
                                 <Button onClick={handleBack}>Hủy</Button>
                             </div>
                             <div className="save-btn">
-                                <Button type="primary" onClick={handleSubmit}>Lưu</Button>
+                                <Button type="primary" htmlType="submit">Lưu</Button>
                             </div>
                         </div>
                     </div>
@@ -344,8 +342,7 @@ function WatchDetail() {
                             </Button>
                         </div>
                         <div className="grid mt-2">
-                            {formData &&
-                                formData.listImages?.map((item, index) => (
+                            {listImages.map((item, index) => (
                                     <div
                                         className="col-4 sub-image"
                                         key={index}
@@ -356,6 +353,7 @@ function WatchDetail() {
                                             alt=""
                                         />
                                         <button
+                                            type="button"
                                             className="delete-button"
                                             onClick={() =>
                                                 handleDeleteSubImage(index)
@@ -365,7 +363,7 @@ function WatchDetail() {
                                         </button>
                                     </div>
                                 ))}
-                            {formData && formData.listImages?.length < MAX_SUB_IMAGES && (
+                            {listImages.length < MAX_SUB_IMAGES && (
                                 <div className="col-4 sub-image add-image cursor-pointer" onClick={() => openSubImagePicker(-1)}>
                                     <div
                                         className="flex justify-content-center align-items-center h-full"
@@ -380,76 +378,68 @@ function WatchDetail() {
                         <div className="grid">
                             <div className="col-6">
                                 <div className="">Loại</div>
-                                <Select
-                                    className="w-full"
-                                    value={knownValue(categoryList.map((item) => ({ value: item.code })), formData.category_code)}
-                                    options={categoryList.map((item) => ({ label: item.label, value: item.code }))}
-                                    onChange={(code) =>
-                                        handleCategoryChange(
-                                            categoryList.find((item) => item.code === code)
-                                        )
-                                    }
-                                />
+                                <Form.Item
+                                    name="category_code"
+                                    noStyle
+                                    getValueProps={(value) => ({ value: knownValue(categoryList.map((item) => ({ value: item.code })), value) })}
+                                >
+                                    <Select
+                                        className="w-full"
+                                        options={categoryList.map((item) => ({ label: item.label, value: item.code }))}
+                                        onChange={handleCategoryChange}
+                                    />
+                                </Form.Item>
+                                <Form.Item name="category_id" hidden>
+                                    <Input />
+                                </Form.Item>
                             </div>
                             <div className="col-6">
                                 <div className="">Loại chi tiết</div>
-                                <Select
-                                    className="w-full"
-                                    value={knownValue(categoryDetailOptions, formData.category_detail_id)}
-                                    options={categoryDetailOptions}
-                                    onChange={handleCategoryDetailChange}
-                                />
+                                <Form.Item
+                                    name="category_detail_id"
+                                    noStyle
+                                    getValueProps={(value) => ({ value: knownValue(categoryDetailOptions, value) })}
+                                >
+                                    <Select
+                                        className="w-full"
+                                        options={categoryDetailOptions}
+                                        onChange={handleCategoryDetailChange}
+                                    />
+                                </Form.Item>
                             </div>
                             <div className="col-12">
                                 <div className="">Tên sản phẩm</div>
-                                <Input
-                                    className="w-full"
-                                    value={formData.name}
-                                    name="name"
-                                    onChange={handleChange}
-                                />
+                                <Form.Item name="name" noStyle>
+                                    <Input className="w-full" name="name" />
+                                </Form.Item>
                             </div>
                             <div className="col-6">
                                 <div className="">Giá bán</div>
-                                <Input
-                                    className="w-full"
-                                    {...intKeyFilter}
-                                    value={formData.salePrice.toLocaleString(
-                                        "vi-VN"
-                                    )}
-                                    name="salePrice"
-                                    onChange={handleChange}
-                                />
+                                <Form.Item name="salePrice" noStyle>
+                                    <IntegerInput className="w-full" name="salePrice" thousands />
+                                </Form.Item>
                             </div>
                             <div className="col-6">
                                 <div className="">Giá niêm yết</div>
-                                <Input
-                                    className="w-full"
-                                    {...intKeyFilter}
-                                    value={formData.price.toLocaleString(
-                                        "vi-VN"
-                                    )}
-                                    name="price"
-                                    onChange={handleChange}
-                                />
+                                <Form.Item name="price" noStyle>
+                                    <IntegerInput className="w-full" name="price" thousands />
+                                </Form.Item>
                             </div>
                             <div className="col-6">
                                 <div className="">Phiên bản</div>
-                                <MultiSelect
-                                    className="w-full"
-                                    value={selectedSizes}
-                                    options={sizeOptions}
-                                    onChange={handleSizeChange}
-                                    placeholder="Chọn phiên bản"
-                                />
+                                <Form.Item name="size" noStyle>
+                                    <MultiSelect
+                                        className="w-full"
+                                        options={sizeOptions}
+                                        placeholder="Chọn phiên bản"
+                                    />
+                                </Form.Item>
                             </div>
                             <div className="col-6">
                                 <div className="">Hiển thị</div>
-                                <Checkbox
-                                    name="status"
-                                    onChange={handleChange}
-                                    checked={formData.status === 1 ? true : false}
-                                />
+                                <Form.Item name="status" noStyle {...flagField}>
+                                    <Checkbox name="status" />
+                                </Form.Item>
                             </div>
                         </div>
                         <div className="description editor p-2 mt-3">
@@ -461,15 +451,9 @@ function WatchDetail() {
                                     key,
                                     label,
                                     children: (
-                                        <Editor
-                                            apiKey={process.env.REACT_APP_TINY_KEY}
-                                            onInit={(_evt, editor) =>
-                                                (editorRef.current = editor)
-                                            }
-                                            value={formData[key]}
-                                            init={EDITOR_INIT}
-                                            onEditorChange={(content) => handleEditorChange(content, key)}
-                                        />
+                                        <Form.Item name={key} noStyle>
+                                            <RichTextField init={EDITOR_INIT} />
+                                        </Form.Item>
                                     )
                                 }))}
                             />
@@ -491,7 +475,7 @@ function WatchDetail() {
                 onImageSelect={handleSubImageSelect}
                 title="Chọn ảnh phụ từ thư viện"
             />
-        </>
+        </AppForm>
     );
 }
 

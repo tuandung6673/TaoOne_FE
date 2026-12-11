@@ -1,18 +1,171 @@
 import { DeleteOutlined, EnvironmentOutlined, InfoCircleOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Checkbox, Input, Modal, Select } from "antd";
+import { Button, Checkbox, Form, Input, Modal, Select } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { Address } from "../types";
 import { accountApi } from "../api";
 import VietnamUnitService from "../../../core/location/vietnam_unit.service";
 import { useToast } from "../../../shared/ui/useToast";
 import { useConfirm } from "../../../shared/ui/useConfirm";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { useToastOnFailed } from "../../../shared/ui/form/useToastOnFailed";
 import CyanTheme from "../../../core/theme/CyanTheme";
-import { knownValue } from "../../../shared/utils/options";
 import "./AddressBook.scss";
 
 interface LocationOption {
     label: string;
     value: number;
+}
+
+interface AddressFormValues {
+    receiver_name: string;
+    phone: string;
+    city?: number;
+    district?: number;
+    ward?: number;
+    address: string;
+    is_default: boolean;
+}
+
+interface AddressFormProps {
+    cityList: LocationOption[];
+    saving: boolean;
+    onSubmit: (address: Address) => void;
+    onCancel: () => void;
+}
+
+const REQUIRED_MESSAGE = "Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ";
+
+// Form thêm địa chỉ. Nằm trong Modal (destroyOnHidden) nên mỗi lần mở là một form mới, giá trị luôn về rỗng.
+// Tỉnh/huyện/xã giữ mã trong form, còn payload gửi đi vẫn là tên (nhãn) như trước.
+function AddressForm({ cityList, saving, onSubmit, onCancel }: AddressFormProps) {
+    const [form] = Form.useForm<AddressFormValues>();
+    const onFinishFailed = useToastOnFailed({ detail: () => REQUIRED_MESSAGE });
+    const [districtList, setDistrictList] = useState<LocationOption[]>([]);
+    const [wardList, setWardList] = useState<LocationOption[]>([]);
+    const city = Form.useWatch("city", form);
+    const district = Form.useWatch("district", form);
+
+    const fetchDistrict = async (cityCode: number) => {
+        try {
+            const listDistrict = await VietnamUnitService.getProvice(cityCode);
+            const data: LocationOption[] = listDistrict?.data?.districts?.map((item: any) => ({
+                label: item.name,
+                value: item.code,
+            })) || [];
+            setDistrictList(data);
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const fetchWard = async (districtCode: number) => {
+        try {
+            const listWard = await VietnamUnitService.getDistrict(districtCode);
+            const data: LocationOption[] = listWard?.data?.wards?.map((item: any) => ({
+                label: item.name,
+                value: item.code,
+            })) || [];
+            setWardList(data);
+        } catch (error) {
+            console.log(error);
+        }
+    };
+
+    const handleCityChange = (value?: number) => {
+        form.setFieldsValue({ district: undefined, ward: undefined });
+        setDistrictList([]);
+        setWardList([]);
+        if (value !== undefined) {
+            fetchDistrict(value);
+        }
+    };
+
+    const handleDistrictChange = (value?: number) => {
+        form.setFieldsValue({ ward: undefined });
+        setWardList([]);
+        if (value !== undefined) {
+            fetchWard(value);
+        }
+    };
+
+    const handleFinish = (values: AddressFormValues) => {
+        const labelOf = (list: LocationOption[], code?: number) =>
+            list.find((item) => item.value === code)?.label || "";
+        onSubmit({
+            ...new Address(),
+            receiver_name: values.receiver_name,
+            phone: values.phone,
+            tp: labelOf(cityList, values.city),
+            qh: labelOf(districtList, values.district),
+            px: labelOf(wardList, values.ward),
+            address: values.address,
+            is_default: !!values.is_default,
+        });
+    };
+
+    return (
+        <AppForm<AddressFormValues>
+            form={form}
+            className="address-form"
+            toastErrors
+            validateOnSubmit
+            initialValues={{ receiver_name: "", phone: "", address: "", is_default: false }}
+            onFinish={handleFinish}
+            onFinishFailed={onFinishFailed}
+        >
+            <Form.Item label="Họ tên" name="receiver_name" className="form-group" rules={[{ required: true }]}>
+                <Input id="receiver_name" name="receiver_name" />
+            </Form.Item>
+            <Form.Item label="Số điện thoại" name="phone" className="form-group" rules={[{ required: true }]}>
+                <Input id="phone" name="phone" />
+            </Form.Item>
+            <Form.Item label="Tỉnh/Thành phố" name="city" className="form-group">
+                <Select
+                    className="w-full"
+                    options={cityList}
+                    placeholder="Chọn tỉnh/thành phố"
+                    notFoundContent="Không có dữ liệu"
+                    onChange={handleCityChange}
+                />
+            </Form.Item>
+            <Form.Item label="Quận/Huyện" name="district" className="form-group">
+                <Select
+                    className="w-full"
+                    options={districtList}
+                    placeholder="Chọn quận/huyện"
+                    notFoundContent="Không có dữ liệu"
+                    disabled={!city}
+                    onChange={handleDistrictChange}
+                />
+            </Form.Item>
+            <Form.Item label="Phường/Xã" name="ward" className="form-group">
+                <Select
+                    className="w-full"
+                    options={wardList}
+                    placeholder="Chọn phường/xã"
+                    notFoundContent="Không có dữ liệu"
+                    disabled={!district}
+                />
+            </Form.Item>
+            <Form.Item label="Địa chỉ cụ thể" name="address" className="form-group" rules={[{ required: true }]}>
+                <Input id="address" name="address" />
+            </Form.Item>
+            <div className="form-group form-group-checkbox">
+                <Form.Item name="is_default" valuePropName="checked" noStyle>
+                    <Checkbox id="is_default" />
+                </Form.Item>
+                <label htmlFor="is_default">Đặt làm địa chỉ mặc định</label>
+            </div>
+            <div className="address-form-actions">
+                <Button type="primary" className="shop-btn shop-btn-outlined" onClick={onCancel}>
+                    Hủy
+                </Button>
+                <Button type="primary" className="shop-btn" htmlType="submit" loading={saving}>
+                    Lưu địa chỉ
+                </Button>
+            </div>
+        </AppForm>
+    );
 }
 
 function AddressBook() {
@@ -22,14 +175,7 @@ function AddressBook() {
     const [loading, setLoading] = useState(false);
     const [dialogVisible, setDialogVisible] = useState(false);
     const [saving, setSaving] = useState(false);
-    const [form, setForm] = useState<Address>(new Address());
-
     const [cityList, setCityList] = useState<LocationOption[]>([]);
-    const [selectCity, setSelectCity] = useState<number>();
-    const [districtList, setDistrictList] = useState<LocationOption[]>([]);
-    const [selectDistrict, setSelectDistrict] = useState<number>();
-    const [wardList, setWardList] = useState<LocationOption[]>([]);
-    const [selectWard, setSelectWard] = useState<number>();
 
     const fetchAddresses = useCallback(async () => {
         setLoading(true);
@@ -61,90 +207,17 @@ function AddressBook() {
         }
     };
 
-    const fetchDistrict = async (cityCode: number) => {
-        try {
-            const listDistrict = await VietnamUnitService.getProvice(cityCode);
-            const data: LocationOption[] = listDistrict?.data?.districts?.map((district: any) => ({
-                label: district.name,
-                value: district.code,
-            })) || [];
-            setDistrictList(data);
-        } catch (error) {
-            console.log(error);
-        }
-    };
-
-    const fetchWard = async (districtCode: number) => {
-        try {
-            const listWard = await VietnamUnitService.getDistrict(districtCode);
-            const data: LocationOption[] = listWard?.data?.wards?.map((ward: any) => ({
-                label: ward.name,
-                value: ward.code,
-            })) || [];
-            setWardList(data);
-        } catch (error) {
-            console.log(error);
-        }
-    };
-
-    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = event.target;
-        setForm((prev) => ({ ...prev, [name]: value }));
-    };
-
-    const handleCityChange = useCallback((option?: LocationOption) => {
-        setSelectCity(option?.value);
-        setSelectDistrict(undefined);
-        setSelectWard(undefined);
-        setDistrictList([]);
-        setWardList([]);
-        setForm((prev) => ({ ...prev, tp: option?.label || "", qh: "", px: "" }));
-        if (option) {
-            fetchDistrict(option.value);
-        }
-    }, []);
-
-    const handleDistrictChange = useCallback((option?: LocationOption) => {
-        setSelectDistrict(option?.value);
-        setSelectWard(undefined);
-        setWardList([]);
-        setForm((prev) => ({ ...prev, qh: option?.label || "", px: "" }));
-        if (option) {
-            fetchWard(option.value);
-        }
-    }, []);
-
-    const handleWardChange = useCallback((option?: LocationOption) => {
-        setSelectWard(option?.value);
-        setForm((prev) => ({ ...prev, px: option?.label || "" }));
-    }, []);
-
     const openAddDialog = () => {
-        setForm(new Address());
-        setSelectCity(undefined);
-        setSelectDistrict(undefined);
-        setSelectWard(undefined);
-        setDistrictList([]);
-        setWardList([]);
         if (cityList.length === 0) {
             fetchCity();
         }
         setDialogVisible(true);
     };
 
-    const handleSave = async () => {
-        if (!form.receiver_name || !form.phone || !form.address) {
-            toast.show({
-                severity: "error",
-                summary: "Lỗi",
-                detail: "Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ",
-            });
-            return;
-        }
-
+    const handleSave = async (address: Address) => {
         setSaving(true);
         try {
-            const response = await accountApi.postAddress(form);
+            const response = await accountApi.postAddress(address);
             if (response?.status && response.status !== "success") {
                 throw new Error(response.message || "save failed");
             }
@@ -285,77 +358,12 @@ function AddressBook() {
                     destroyOnHidden
                     centered
                 >
-                    <div className="address-form">
-                        <div className="form-group">
-                            <label>Họ tên</label>
-                            <Input name="receiver_name" value={form.receiver_name} onChange={handleInputChange} />
-                        </div>
-                        <div className="form-group">
-                            <label>Số điện thoại</label>
-                            <Input name="phone" value={form.phone} onChange={handleInputChange} />
-                        </div>
-                        <div className="form-group">
-                            <label>Tỉnh/Thành phố</label>
-                            <Select
-                                className="w-full"
-                                value={knownValue(cityList, selectCity)}
-                                options={cityList}
-                                placeholder="Chọn tỉnh/thành phố"
-                                notFoundContent="Không có dữ liệu"
-                                onChange={(value) =>
-                                    handleCityChange(cityList.find((item) => item.value === value))
-                                }
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Quận/Huyện</label>
-                            <Select
-                                className="w-full"
-                                value={knownValue(districtList, selectDistrict)}
-                                options={districtList}
-                                placeholder="Chọn quận/huyện"
-                                notFoundContent="Không có dữ liệu"
-                                disabled={!selectCity}
-                                onChange={(value) =>
-                                    handleDistrictChange(districtList.find((item) => item.value === value))
-                                }
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Phường/Xã</label>
-                            <Select
-                                className="w-full"
-                                value={knownValue(wardList, selectWard)}
-                                options={wardList}
-                                placeholder="Chọn phường/xã"
-                                notFoundContent="Không có dữ liệu"
-                                disabled={!selectDistrict}
-                                onChange={(value) =>
-                                    handleWardChange(wardList.find((item) => item.value === value))
-                                }
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label>Địa chỉ cụ thể</label>
-                            <Input name="address" value={form.address} onChange={handleInputChange} />
-                        </div>
-                        <div className="form-group form-group-checkbox">
-                            <Checkbox
-                                id="is_default"
-                                checked={!!form.is_default}
-                                onChange={(e) => setForm((prev) => ({ ...prev, is_default: e.target.checked }))}
-                            />
-                            <label htmlFor="is_default">Đặt làm địa chỉ mặc định</label>
-                        </div>
-                    </div>
-                    <div className="address-form-actions">
-                        <Button type="primary" className="shop-btn shop-btn-outlined" onClick={() => setDialogVisible(false)}>
-                            Hủy
-                        </Button>
-                        <Button type="primary" className="shop-btn" onClick={handleSave} loading={saving}>
-                            Lưu địa chỉ
-                        </Button>
-                    </div>
+                    <AddressForm
+                        cityList={cityList}
+                        saving={saving}
+                        onSubmit={handleSave}
+                        onCancel={() => setDialogVisible(false)}
+                    />
                 </Modal>
             </div>
         </CyanTheme>

@@ -1,11 +1,12 @@
 import { CheckOutlined, CloseOutlined, EditOutlined, StarFilled, StarOutlined } from "@ant-design/icons";
-import { Button, Input, Rate } from "antd";
+import { Button, Form, Input, Rate } from "antd";
 import { useEffect, useState } from "react";
 import { ProductCommentForm, ProductCommentSummary } from "../types";
 import { reviewsApi } from "../api";
 import "./ProductCommentSection.scss";
 import StarRating from "../../../shared/ui/StarRating";
-import { isValidPhone } from "../../../shared/utils/phone";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { phoneRule } from "../../../shared/utils/formRules";
 import { useToast } from "../../../shared/ui/useToast";
 import CyanTheme from "../../../core/theme/CyanTheme";
 
@@ -47,47 +48,29 @@ function getInitial(name: string) {
 function ProductCommentSection({ productId, summary, loading, onCommentPosted }: Props) {
     const toast = useToast();
     const [showForm, setShowForm] = useState(false);
-    const [form, setForm] = useState<FormState>(INITIAL_FORM);
-    const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+    const [form] = Form.useForm<FormState>();
+    const rating = Form.useWatch("rating", form) ?? INITIAL_FORM.rating;
     const [submitting, setSubmitting] = useState(false);
     const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
 
     // Reset local UI state when navigating between products (same route/component instance).
     useEffect(() => {
         setShowForm(false);
-        setForm(INITIAL_FORM);
-        setErrors({});
+        form.resetFields();
         setVisibleCount(INITIAL_VISIBLE_COUNT);
-    }, [productId]);
+    }, [productId, form]);
 
-    const handleChange = (key: keyof FormState, value: string | number) => {
-        setForm((prev) => ({ ...prev, [key]: value }));
-        setErrors((prev) => ({ ...prev, [key]: undefined }));
-    };
-
-    const validate = () => {
-        const next: Partial<Record<keyof FormState, string>> = {};
-        if (!form.name.trim()) next.name = "(*) Họ và tên là bắt buộc";
-        if (!form.phone.trim()) next.phone = "(*) Số điện thoại là bắt buộc";
-        else if (!isValidPhone(form.phone)) next.phone = "(*) Số điện thoại chưa đúng định dạng";
-        if (!form.content.trim()) next.content = "(*) Vui lòng nhập nội dung đánh giá";
-        if (!form.rating || form.rating < 1 || form.rating > 5) next.rating = "(*) Vui lòng chọn số sao";
-        setErrors(next);
-        return Object.keys(next).length === 0;
-    };
-
-    const handleSubmit = async () => {
+    const handleSubmit = async (values: FormState) => {
         if (submitting || !productId) return;
-        if (!validate()) return;
 
         setSubmitting(true);
         try {
             const payload: ProductCommentForm = {
                 product_id: productId,
-                name: form.name.trim(),
-                phone: form.phone.replace(/\s|\.|-/g, ""),
-                content: form.content.trim(),
-                rating: form.rating,
+                name: values.name.trim(),
+                phone: values.phone.replace(/\s|\.|-/g, ""),
+                content: values.content.trim(),
+                rating: values.rating,
             };
             const res = await reviewsApi.postProductComment(payload);
             if (res?.status !== "success") {
@@ -99,7 +82,7 @@ function ProductCommentSection({ productId, summary, loading, onCommentPosted }:
                 summary: "Cảm ơn bạn!",
                 detail: "Đánh giá của bạn đã được đăng.",
             });
-            setForm(INITIAL_FORM);
+            form.resetFields();
             setShowForm(false);
             onCommentPosted();
         } catch (err) {
@@ -143,65 +126,72 @@ function ProductCommentSection({ productId, summary, loading, onCommentPosted }:
                 </div>
 
                 {showForm && (
-                    <div className="product-comment-form-box">
-                        <div className="product-comment-form-field">
-                            <label>Đánh giá của bạn *</label>
+                    <AppForm
+                        form={form}
+                        validateOnSubmit
+                        initialValues={INITIAL_FORM}
+                        className="product-comment-form-box"
+                        onFinish={handleSubmit}
+                    >
+                        <Form.Item
+                            className="product-comment-form-field"
+                            label="Đánh giá của bạn *"
+                            name="rating"
+                            rules={[{ required: true, type: "number", min: 1, max: 5, message: "(*) Vui lòng chọn số sao" }]}
+                        >
                             <Rate
-                                value={form.rating}
-                                onChange={(value) => handleChange("rating", value)}
                                 allowClear={false}
                                 // Sao chưa chọn hiện dạng viền như trước.
-                                character={({ index = 0 }) => (index < form.rating ? <StarFilled /> : <StarOutlined />)}
+                                character={({ index = 0 }) => (index < rating ? <StarFilled /> : <StarOutlined />)}
                                 className="product-comment-form-rating"
                             />
-                            {errors.rating && <div className="product-comment-error">{errors.rating}</div>}
-                        </div>
+                        </Form.Item>
                         <div className="product-comment-form-grid">
-                            <div className="product-comment-form-field">
-                                <label>Họ và tên *</label>
-                                <Input
-                                    className={`w-full ${errors.name ? "product-comment-invalid" : ""}`}
-                                    placeholder="Tên của bạn"
-                                    value={form.name}
-                                    onChange={(e) => handleChange("name", e.target.value)}
-                                />
-                                {errors.name && <div className="product-comment-error">{errors.name}</div>}
-                            </div>
-                            <div className="product-comment-form-field">
-                                <label>Số điện thoại *</label>
-                                <Input
-                                    className={`w-full ${errors.phone ? "product-comment-invalid" : ""}`}
-                                    placeholder="Số điện thoại của bạn"
-                                    value={form.phone}
-                                    onChange={(e) => handleChange("phone", e.target.value)}
-                                    inputMode="tel"
-                                />
-                                {errors.phone && <div className="product-comment-error">{errors.phone}</div>}
-                            </div>
+                            <Form.Item
+                                className="product-comment-form-field"
+                                label="Họ và tên *"
+                                name="name"
+                                rules={[{ required: true, whitespace: true, message: "(*) Họ và tên là bắt buộc" }]}
+                            >
+                                <Input className="w-full" placeholder="Tên của bạn" />
+                            </Form.Item>
+                            <Form.Item
+                                className="product-comment-form-field"
+                                label="Số điện thoại *"
+                                name="phone"
+                                validateFirst
+                                rules={[
+                                    { required: true, whitespace: true, message: "(*) Số điện thoại là bắt buộc" },
+                                    phoneRule("(*) Số điện thoại chưa đúng định dạng"),
+                                ]}
+                            >
+                                <Input className="w-full" placeholder="Số điện thoại của bạn" inputMode="tel" />
+                            </Form.Item>
                         </div>
-                        <div className="product-comment-form-field">
-                            <label>Nội dung *</label>
+                        <Form.Item
+                            className="product-comment-form-field"
+                            label="Nội dung *"
+                            name="content"
+                            rules={[{ required: true, whitespace: true, message: "(*) Vui lòng nhập nội dung đánh giá" }]}
+                        >
                             <Input.TextArea
-                                className={`w-full shop-textarea ${errors.content ? "product-comment-invalid" : ""}`}
+                                className="w-full shop-textarea"
                                 placeholder="Chia sẻ cảm nhận của bạn về sản phẩm..."
-                                value={form.content}
-                                onChange={(e) => handleChange("content", e.target.value)}
                                 autoSize
                                 maxLength={1000}
                             />
-                            {errors.content && <div className="product-comment-error">{errors.content}</div>}
-                        </div>
+                        </Form.Item>
                         <div className="product-comment-form-actions">
                             <Button
                                 type="primary"
+                                htmlType="submit"
                                 disabled={submitting}
                                 className="product-comment-pill-btn"
-                                onClick={handleSubmit}
                             >
                                 {submitting ? "Đang gửi..." : "Gửi đánh giá"}
                             </Button>
                         </div>
-                    </div>
+                    </AppForm>
                 )}
 
                 <div className="product-comment-list">

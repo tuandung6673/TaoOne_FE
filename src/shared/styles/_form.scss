@@ -1,0 +1,46 @@
+// Khung chung cho form dùng Form của antd (xem shared/ui/form/AppForm.tsx).
+.app-form {
+    // Khoảng cách giữa các ô do lưới primeflex và từng màn hình quyết định, không dùng mặc định của antd.
+    .ant-form-item {
+        margin-bottom: 0;
+    }
+
+    // Nhãn cao đúng theo chữ (antd mặc định ép dòng cao 22px và nhãn cao 32px).
+    .ant-form-item-control-input {
+        min-height: 0;
+    }
+
+    .ant-form-item-label {
+        padding: 0;
+        line-height: normal;
+    }
+
+    .ant-form-item-label > label {
+        height: auto;
+        line-height: normal;
+    }
+}
+
+// Phông chữ của trang (khai báo ở index.css) và phông mặc định của ô nhập thuần trình duyệt,
+// để các form chuyển từ ô nhập thuần sang antd giữ nguyên nét chữ.
+:root {
+    --page-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu", "Cantarell", "Fira Sans",
+        "Droid Sans", "Helvetica Neue", sans-serif;
+    --native-control-font: Arial, sans-serif;
+}
+
+// Form báo lỗi bằng toast: ẩn chữ lỗi dưới ô, viền đỏ vẫn hiện.
+.form-toast-errors .ant-form-item-explain {
+    display: none;
+}
+
+// Form admin giữ chữ của trang (antd Form tự đặt cỡ chữ/dòng riêng làm các nhãn <div> cao hơn bản cũ).
+.app-form.form-inherit-text {
+    font-size: inherit;
+    line-height: inherit;
+
+    // antd Form ép <label> về 14px; giữ cỡ chữ của trang.
+    label {
+        font-size: inherit;
+    }
+}

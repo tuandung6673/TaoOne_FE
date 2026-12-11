@@ -6,9 +6,11 @@
 //   4. base              – resets/global element rules (admin + customer)
 //   5. layout            – bố cục dùng chung (wrapper, header-left, ...) kèm biến thể dark
 //   6. antd              – shared Ant Design Table rules
+//   7. form              – khung chung cho form dùng Form của antd
 @import "./theme-vars";
 @import "./tokens";
 @import "./legacy-vars";
 @import "./base";
 @import "./layout";
 @import "./antd";
+@import "./form";

@@ -138,12 +138,11 @@
     flex-direction: column;
     gap: 14px;
 
-    .form-group {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
+    .form-group .ant-form-item-label {
+        padding-bottom: 6px;
 
-        label {
+        > label {
+            line-height: 1.5;
             font-weight: 600;
             font-size: 13px;
             color: var(--text-secondary);
@@ -151,11 +150,14 @@
     }
 
     .form-group-checkbox {
+        display: flex;
         flex-direction: row;
         align-items: center;
         gap: 8px;
 
         label {
+            font-size: 13px;
+            color: var(--text-secondary);
             font-weight: 500;
             cursor: pointer;
         }
@@ -172,7 +174,8 @@
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 20px;
+    // Nút nằm trong form nên đã cách 14px (gap), cộng 6px để vẫn cách 20px như cũ.
+    margin-top: 6px;
 
     .ant-btn {
         flex: 1;

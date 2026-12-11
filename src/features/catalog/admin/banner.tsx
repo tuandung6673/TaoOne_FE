@@ -1,4 +1,4 @@
-import { Button, Checkbox, Input, Select, Table, TableColumnsType } from "antd";
+import { Button, Checkbox, Form, Input, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { ROLE } from "../../../core/routing/routes";
@@ -12,6 +12,8 @@ import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 import FilterPopover from "../../../shared/ui/FilterPopover";
 import RowActionMenu from "../../../shared/ui/RowActionMenu";
 import { knownValue } from "../../../shared/utils/options";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { flagField } from "../../../shared/utils/formRules";
 import { useToast } from "../../../shared/ui/useToast";
 import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./banner.scss";
@@ -47,6 +49,8 @@ function Banner() {
     const [bannerDetail, setBannerDetail] = useState<BannerDetail>(
         new BannerDetail()
     );
+    // Đổi key để dựng lại form mỗi khi mở hoặc khi dữ liệu chi tiết tải xong (giá trị đầu của form lấy từ state).
+    const [formKey, setFormKey] = useState(0);
 
     const fetchSlide = useCallback(async (params: typeof slideParams) => {
         try {
@@ -172,6 +176,7 @@ function Banner() {
             );
             setBannerDetail(detailBanner.data);
             setImageUrl(detailBanner.data.img);
+            setFormKey((key) => key + 1);
         } catch (error) {
             console.log(error);
         }
@@ -179,27 +184,14 @@ function Banner() {
 
     const viewDetail = useCallback((id?: string) => {
         setSelectedId(id);
+        setIsChangeAvatar(false);
         fetchDetailBanner(id);
         setVisibleRight(true);
     }, [fetchDetailBanner]);
 
-    const handleChangeScreen = useCallback((value: string) => {
-        setBannerDetail((prev) => ({
-            ...prev,
-            screen: value,
-        }));
-    }, []);
-
-    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
-        const { name, checked, value } = e.target;
-        setBannerDetail((prev) => ({
-            ...prev,
-            [name as string]: value != null ? value : checked ? 1 : 0,
-        }));
-    }, []);
-
-    const handleSubmit = useCallback(async () => {
-        const data: any = bannerDetail;
+    const handleSubmit = useCallback(async (values: Pick<BannerDetail, "screen" | "name" | "status">) => {
+        // Gửi bản sao để không làm hỏng state (trước đây delete trực tiếp trên state nên mất id khi lưu lỗi).
+        const data: any = { ...bannerDetail, ...values };
         data.img = isChangeAvatar
             ? image?.name
             : bannerDetail.img;
@@ -218,6 +210,13 @@ function Banner() {
                 });
                 setVisibleRight(false);
                 fetchSlide(slideParams);
+            } else {
+                toast.show({
+                    severity: "error",
+                    summary: "Thông báo",
+                    detail: response.message || "Không thành công !",
+                    life: 2000,
+                });
             }
         } catch (error) {
             toast.show({
@@ -239,6 +238,8 @@ function Banner() {
         setVisibleRight(true);
         setBannerDetail(new BannerDetail());
         setImageUrl("");
+        setIsChangeAvatar(false);
+        setFormKey((key) => key + 1);
     }, []);
 
     const openImagePicker = useCallback(() => {
@@ -332,7 +333,17 @@ function Banner() {
             </div>
             <AdminDrawer open={visibleRight} onClose={() => setVisibleRight(false)}>
                 <h2>Banner</h2>
-                <div className="grid banner">
+                <AppForm
+                    key={formKey}
+                    className="form-inherit-text"
+                    initialValues={{
+                        screen: bannerDetail.screen,
+                        name: bannerDetail.name,
+                        status: bannerDetail.status,
+                    }}
+                    onFinish={handleSubmit}
+                >
+                    <div className="grid banner">
                     <div className="col-12 avatar">
                         {/* <input
                             type="file"
@@ -351,41 +362,36 @@ function Banner() {
                     </div>
                     <div className="col-6">
                         <div>Màn hình</div>
-                        <Select
-                            value={knownValue(listCtg, bannerDetail.screen)}
-                            className="w-full"
-                            options={listCtg}
-                            onChange={handleChangeScreen}
-                        />
+                        <Form.Item
+                            name="screen"
+                            noStyle
+                            getValueProps={(value) => ({ value: knownValue(listCtg, value) })}
+                        >
+                            <Select className="w-full" options={listCtg} />
+                        </Form.Item>
                     </div>
                     <div className="col-6">
                         <div>Tên</div>
-                        <Input
-                            className="w-full"
-                            value={bannerDetail.name}
-                            name="name"
-                            onChange={handleChange}
-                        />
+                        <Form.Item name="name" noStyle>
+                            <Input className="w-full" name="name" />
+                        </Form.Item>
                     </div>
                     <div className="col-6">
                         <div>Hiển thị</div>
-                        <Checkbox
-                            name="status"
-                            onChange={handleChange}
-                            checked={
-                                bannerDetail.status === 1 ? true : false
-                            }
-                        />
+                        <Form.Item name="status" noStyle {...flagField}>
+                            <Checkbox name="status" />
+                        </Form.Item>
                     </div>
-                </div>
-                <div className="flex mt-5 mr-2 justify-content-end">
-                    <div className="cancel-btn mr-2">
-                        <Button onClick={handleCancel}>Hủy</Button>
                     </div>
-                    <div className="save-btn">
-                        <Button type="primary" onClick={handleSubmit}>Lưu</Button>
+                    <div className="flex mt-5 mr-2 justify-content-end">
+                        <div className="cancel-btn mr-2">
+                            <Button onClick={handleCancel}>Hủy</Button>
+                        </div>
+                        <div className="save-btn">
+                            <Button type="primary" htmlType="submit">Lưu</Button>
+                        </div>
                     </div>
-                </div>
+                </AppForm>
                 <ImagePickerDialog
                     visible={showImagePicker}
                     onHide={handleImagePickerHide}

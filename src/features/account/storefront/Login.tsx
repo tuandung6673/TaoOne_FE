@@ -1,3 +1,4 @@
+import { Button, Form, Input } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ROLE } from '../../../core/routing/routes';
@@ -6,9 +7,21 @@ import { clearAuthStorage, setAuth } from '../../../core/auth/useAuth';
 import bg from '../assets/trees.png';
 import { accountApi } from '../api';
 import { useToast } from "../../../shared/ui/useToast";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { useToastOnFailed } from "../../../shared/ui/form/useToastOnFailed";
+import { minLengthRule, sameAsRule } from "../../../shared/utils/formRules";
 import './Login.scss';
 
 type AuthTab = 'login' | 'register';
+
+interface LoginValues {
+    username: string;
+    password: string;
+}
+
+interface RegisterValues extends LoginValues {
+    confirmPassword: string;
+}
 
 const redirectByRole = (navigate: ReturnType<typeof useNavigate>, role: string) => {
     if (role === USER_ROLE.admin) {
@@ -23,14 +36,10 @@ const LoginForm = () => {
     const toast = useToast();
     const [tab, setTab] = useState<AuthTab>('login');
 
-    // Login state
-    const [username, setUsername] = useState('');
-    const [password, setPassword] = useState('');
-
-    // Register state
-    const [registerUsername, setRegisterUsername] = useState('');
-    const [registerPassword, setRegisterPassword] = useState('');
-    const [registerConfirmPassword, setRegisterConfirmPassword] = useState('');
+    // Hai form giữ giá trị khi chuyển qua lại giữa các tab.
+    const [loginForm] = Form.useForm<LoginValues>();
+    const [registerForm] = Form.useForm<RegisterValues>();
+    const onFailed = useToastOnFailed();
 
     // Redirect if already logged in
     useEffect(() => {
@@ -54,8 +63,7 @@ const LoginForm = () => {
         redirectByRole(navigate, data.role);
     }, [navigate, toast]);
 
-    const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
+    const handleSubmit = useCallback(async ({ username, password }: LoginValues) => {
         const data = { username, password };
         try {
             const response = await accountApi.postLogin(data);
@@ -75,30 +83,10 @@ const LoginForm = () => {
                 detail: error?.response?.data?.message || "Tài khoản hoặc mật khẩu không đúng",
             });
         }
-    }, [username, password, handleAuthSuccess, toast]);
+    }, [handleAuthSuccess, toast]);
 
-    const handleRegisterSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (registerPassword.length < 6) {
-            toast.show({
-                severity: "error",
-                summary: "Lỗi",
-                detail: "Mật khẩu phải có ít nhất 6 ký tự",
-            });
-            return;
-        }
-
-        if (registerPassword !== registerConfirmPassword) {
-            toast.show({
-                severity: "error",
-                summary: "Lỗi",
-                detail: "Mật khẩu nhập lại không khớp",
-            });
-            return;
-        }
-
-        const data = { username: registerUsername, password: registerPassword };
+    const handleRegisterSubmit = useCallback(async ({ username, password }: RegisterValues) => {
+        const data = { username, password };
         try {
             const response = await accountApi.postRegister(data);
             if (response.status === "success") {
@@ -117,7 +105,7 @@ const LoginForm = () => {
                 detail: error?.response?.data?.message || "Tài khoản đã tồn tại",
             });
         }
-    }, [registerPassword, registerConfirmPassword, registerUsername, toast, handleAuthSuccess]);
+    }, [handleAuthSuccess, toast]);
 
     return (
         <div className='login-container'>
@@ -143,65 +131,66 @@ const LoginForm = () => {
                 </div>
 
                 {tab === 'login' ? (
-                    <form onSubmit={handleSubmit}>
-                        <div className="form-group">
-                            <label htmlFor="username">Tài khoản:</label>
-                            <input
-                                type="text"
-                                id="username"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="password">Mật khẩu:</label>
-                            <input
-                                type="password"
-                                id="password"
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <button type="submit">Đăng nhập</button>
-                    </form>
+                    <AppForm form={loginForm} toastErrors onFinish={handleSubmit} onFinishFailed={onFailed}>
+                        <Form.Item
+                            className="form-group"
+                            label="Tài khoản:"
+                            name="username"
+                            htmlFor="username"
+                            rules={[{ required: true, message: "Vui lòng nhập tài khoản" }]}
+                        >
+                            <Input id="username" />
+                        </Form.Item>
+                        <Form.Item
+                            className="form-group"
+                            label="Mật khẩu:"
+                            name="password"
+                            htmlFor="password"
+                            rules={[{ required: true, message: "Vui lòng nhập mật khẩu" }]}
+                        >
+                            <Input.Password id="password" visibilityToggle={false} />
+                        </Form.Item>
+                        <Button type="primary" htmlType="submit" className="login-submit">Đăng nhập</Button>
+                    </AppForm>
                 ) : (
-                    <form onSubmit={handleRegisterSubmit}>
-                        <div className="form-group">
-                            <label htmlFor="register-username">Tài khoản:</label>
-                            <input
-                                type="text"
-                                id="register-username"
-                                value={registerUsername}
-                                onChange={(e) => setRegisterUsername(e.target.value)}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="register-password">Mật khẩu:</label>
-                            <input
-                                type="password"
-                                id="register-password"
-                                value={registerPassword}
-                                onChange={(e) => setRegisterPassword(e.target.value)}
-                                minLength={6}
-                                required
-                            />
-                        </div>
-                        <div className="form-group">
-                            <label htmlFor="register-confirm-password">Nhập lại mật khẩu:</label>
-                            <input
-                                type="password"
-                                id="register-confirm-password"
-                                value={registerConfirmPassword}
-                                onChange={(e) => setRegisterConfirmPassword(e.target.value)}
-                                minLength={6}
-                                required
-                            />
-                        </div>
-                        <button type="submit">Đăng ký</button>
-                    </form>
+                    <AppForm form={registerForm} toastErrors onFinish={handleRegisterSubmit} onFinishFailed={onFailed}>
+                        <Form.Item
+                            className="form-group"
+                            label="Tài khoản:"
+                            name="username"
+                            htmlFor="register-username"
+                            rules={[{ required: true, message: "Vui lòng nhập tài khoản" }]}
+                        >
+                            <Input id="register-username" />
+                        </Form.Item>
+                        <Form.Item
+                            className="form-group"
+                            label="Mật khẩu:"
+                            name="password"
+                            htmlFor="register-password"
+                            dependencies={["confirmPassword"]}
+                            rules={[
+                                { required: true, message: "Vui lòng nhập mật khẩu" },
+                                minLengthRule(6, "Mật khẩu phải có ít nhất 6 ký tự"),
+                            ]}
+                        >
+                            <Input.Password id="register-password" visibilityToggle={false} />
+                        </Form.Item>
+                        <Form.Item
+                            className="form-group"
+                            label="Nhập lại mật khẩu:"
+                            name="confirmPassword"
+                            htmlFor="register-confirm-password"
+                            dependencies={["password"]}
+                            rules={[
+                                { required: true, message: "Vui lòng nhập lại mật khẩu" },
+                                sameAsRule("password", "Mật khẩu nhập lại không khớp"),
+                            ]}
+                        >
+                            <Input.Password id="register-confirm-password" visibilityToggle={false} />
+                        </Form.Item>
+                        <Button type="primary" htmlType="submit" className="login-submit">Đăng ký</Button>
+                    </AppForm>
                 )}
             </div>
         </div>

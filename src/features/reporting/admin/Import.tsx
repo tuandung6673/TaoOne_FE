@@ -1,9 +1,11 @@
 import { CloseOutlined, CloudUploadOutlined, DownloadOutlined, UploadOutlined } from "@ant-design/icons";
-import { Button, Select, Tag, Upload } from "antd";
+import { Button, Form, Select, Tag, Upload } from "antd";
 import { useCallback, useState } from "react";
 import { reportingApi } from "../api";
 import { useToast } from "../../../shared/ui/useToast";
 import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { useToastOnFailed } from "../../../shared/ui/form/useToastOnFailed";
 import "./Import.scss";
 
 const MONTH_OPTIONS = Array.from({ length: 12 }, (_, i) => ({
@@ -26,14 +28,23 @@ const formatFileSize = (bytes: number) => {
     return `${(bytes / 1000000).toFixed(1)} MB`;
 };
 
-function Import() {
-    const toast = useToast();
-    const [selectedFile, setSelectedFile] = useState<File | null>(null);
-    const [month, setMonth] = useState<number>(new Date().getMonth() + 1);
-    const [year, setYear] = useState<number>(CURRENT_YEAR);
-    const [uploading, setUploading] = useState(false);
+interface ImportFormValues {
+    month: number;
+    year: number;
+    file?: File;
+}
 
-    // Chỉ giữ file lại, bấm "Import" mới gửi lên.
+interface FilePickerProps {
+    value?: File;
+    onChange?: (file?: File) => void;
+    disabled?: boolean;
+}
+
+// Ô chọn file của form: chưa chọn thì hiện vùng kéo thả, chọn rồi thì hiện tên file kèm nút bỏ.
+// Chỉ giữ file lại, bấm "Import" mới gửi lên.
+function FilePicker({ value, onChange, disabled }: FilePickerProps) {
+    const toast = useToast();
+
     const handleSelectFile = useCallback((file: File) => {
         if (file.size > MAX_FILE_SIZE) {
             toast.show({
@@ -43,14 +54,62 @@ function Import() {
                 life: 3000
             });
         } else {
-            setSelectedFile(file);
+            onChange?.(file);
         }
         return Upload.LIST_IGNORE;
-    }, [toast]);
+    }, [toast, onChange]);
+
+    return value ? (
+        <div className="import-file flex align-items-center justify-content-between">
+            <div>
+                <div>{value.name}</div>
+                <div className="mt-2">
+                    <span className="mr-2">{formatFileSize(value.size)}</span>
+                    <Tag className="app-tag" color="#f97316">Chờ import</Tag>
+                </div>
+            </div>
+            <Button
+                type="text"
+                danger
+                shape="circle"
+                icon={<CloseOutlined />}
+                aria-label="Bỏ file"
+                onClick={() => onChange?.(undefined)}
+                disabled={disabled}
+            />
+        </div>
+    ) : (
+        <Upload.Dragger
+            name="importFile"
+            accept=".xlsx,.xls,.csv"
+            maxCount={1}
+            showUploadList={false}
+            beforeUpload={handleSelectFile}
+        >
+            <div className="import-dropzone">
+                <CloudUploadOutlined className="import-dropzone-icon" />
+                <p className="m-0">Kéo thả file vào đây hoặc bấm để chọn file</p>
+                <p className="m-0 import-dropzone-hint">Định dạng hỗ trợ: .xlsx, .xls, .csv</p>
+            </div>
+        </Upload.Dragger>
+    );
+}
+
+function Import() {
+    const toast = useToast();
+    const [form] = Form.useForm<ImportFormValues>();
+    const [uploading, setUploading] = useState(false);
+    const selectedFile = Form.useWatch("file", form);
+    const onFinishFailed = useToastOnFailed({
+        severity: "warn",
+        summary: "Chưa chọn file",
+        life: 2000,
+        detail: () => "Vui lòng chọn file để import",
+    });
 
     const handleClearFile = useCallback(() => {
-        setSelectedFile(null);
-    }, []);
+        form.setFieldValue("file", undefined);
+    }, [form]);
 
     const handleDownloadTemplate = useCallback(async () => {
         try {
@@ -73,20 +132,12 @@ function Import() {
         }
     }, [toast]);
 
-    const handleImport = useCallback(async () => {
-        if (!selectedFile) {
-            toast.show({
-                severity: "warn",
-                summary: "Chưa chọn file",
-                detail: "Vui lòng chọn file để import",
-                life: 2000
-            });
-            return;
-        }
+    const handleImport = useCallback(async ({ file, month, year }: ImportFormValues) => {
+        if (!file) return;
 
         setUploading(true);
         try {
-            await reportingApi.uploadSaleRecordFile(selectedFile, month, year);
+            await reportingApi.uploadSaleRecordFile(file, month, year);
             toast.show({
                 severity: "success",
                 summary: "Import thành công",
@@ -104,7 +155,7 @@ function Import() {
         } finally {
             setUploading(false);
         }
-    }, [selectedFile, toast, month, year, handleClearFile]);
+    }, [toast, handleClearFile]);
 
     return (
         <div className="wrapper import-admin">
@@ -129,69 +180,36 @@ function Import() {
                 </div>
             </div>
 
-            <div className="card import-card">
+            <AppForm<ImportFormValues>
+                form={form}
+                className="card import-card form-inherit-text"
+                initialValues={{ month: new Date().getMonth() + 1, year: CURRENT_YEAR }}
+                onFinish={handleImport}
+                onFinishFailed={onFinishFailed}
+            >
                 <div className="import-section">
                     <div className="import-section-title">1. Chọn thời gian import</div>
                     <div className="grid">
                         <div className="col-12 md:col-3">
                             <label className="import-label">Tháng</label>
-                            <Select
-                                value={month}
-                                options={MONTH_OPTIONS}
-                                onChange={setMonth}
-                                className="w-full"
-                                placeholder="Chọn tháng"
-                            />
+                            <Form.Item name="month" noStyle>
+                                <Select options={MONTH_OPTIONS} className="w-full" placeholder="Chọn tháng" />
+                            </Form.Item>
                         </div>
                         <div className="col-12 md:col-3">
                             <label className="import-label">Năm</label>
-                            <Select
-                                value={year}
-                                options={YEAR_OPTIONS}
-                                onChange={setYear}
-                                className="w-full"
-                                placeholder="Chọn năm"
-                            />
+                            <Form.Item name="year" noStyle>
+                                <Select options={YEAR_OPTIONS} className="w-full" placeholder="Chọn năm" />
+                            </Form.Item>
                         </div>
                     </div>
                 </div>
 
                 <div className="import-section">
                     <div className="import-section-title">2. Chọn file dữ liệu</div>
-                    {selectedFile ? (
-                        <div className="import-file flex align-items-center justify-content-between">
-                            <div>
-                                <div>{selectedFile.name}</div>
-                                <div className="mt-2">
-                                    <span className="mr-2">{formatFileSize(selectedFile.size)}</span>
-                                    <Tag className="app-tag" color="#f97316">Chờ import</Tag>
-                                </div>
-                            </div>
-                            <Button
-                                type="text"
-                                danger
-                                shape="circle"
-                                icon={<CloseOutlined />}
-                                aria-label="Bỏ file"
-                                onClick={handleClearFile}
-                                disabled={uploading}
-                            />
-                        </div>
-                    ) : (
-                        <Upload.Dragger
-                            name="importFile"
-                            accept=".xlsx,.xls,.csv"
-                            maxCount={1}
-                            showUploadList={false}
-                            beforeUpload={handleSelectFile}
-                        >
-                            <div className="import-dropzone">
-                                <CloudUploadOutlined className="import-dropzone-icon" />
-                                <p className="m-0">Kéo thả file vào đây hoặc bấm để chọn file</p>
-                                <p className="m-0 import-dropzone-hint">Định dạng hỗ trợ: .xlsx, .xls, .csv</p>
-                            </div>
-                        </Upload.Dragger>
-                    )}
+                    <Form.Item name="file" noStyle rules={[{ required: true }]}>
+                        <FilePicker disabled={uploading} />
+                    </Form.Item>
                 </div>
 
                 <div className="import-actions flex justify-content-end">
@@ -210,14 +228,14 @@ function Import() {
                         block
                         type="primary"
                         icon={<UploadOutlined />}
-                        onClick={handleImport}
+                        htmlType="submit"
                         disabled={!selectedFile}
                         loading={uploading}
                     >
                         Import
                     </Button>
                 </div>
-            </div>
+            </AppForm>
         </div>
     );
 }

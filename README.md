@@ -67,6 +67,20 @@ Giao diện dùng Ant Design v5 và `@ant-design/icons`; PrimeReact và primeico
 - Mọi `Table` đặt `scroll={{ x: "max-content" }}`: rộng quá thì cuộn ngang, tiêu đề cột không xuống dòng.
 - Cột chữ dùng `render: clampText` (`shared/ui/clampText.tsx`): tối đa 2 dòng, dài hơn thì hiện "...". Quy tắc CSS ở `shared/styles/_antd.scss`.
 
+### Form
+
+Mọi form dùng `Form` của antd qua `AppForm` (`src/shared/ui/form/`). Kế hoạch và quyết định: `docs/ANTD_FORM_PLAN.md`.
+
+- Báo lỗi dưới ô: `Form.Item` + `rules`, chữ lỗi viết trong `message`. Báo bằng toast: thêm `toastErrors` cho `AppForm` và `onFinishFailed={useToastOnFailed()}`.
+- `validateOnSubmit`: chỉ kiểm tra khi bấm gửi, lỗi của ô tự mất khi sửa ô đó.
+- Luật dùng chung ở `shared/utils/formRules.ts` (`phoneRule`, `minLengthRule`, `sameAsRule`, `flagField` cho checkbox 1/0). Bắt buộc nhập dùng `{ required: true, whitespace: true, message }`.
+- Ô dùng chung: `IntegerInput` (số nguyên, có thể hiện dấu chấm nghìn), `DateRangeField`, `RichTextField` (TinyMCE).
+- Nút gửi là `htmlType="submit"`, đừng gắn `onClick` để gửi; Enter trong ô nhập sẽ tự gửi form.
+- Form trong Modal/Drawer (đóng là hủy nội dung) đặt trong component riêng hoặc đổi `key` để dựng lại. Form trang chi tiết dùng `Form.useForm` và đọc `form.getFieldsValue(true)` khi lưu để lấy cả ô đang ẩn (tab chưa mở).
+- Gửi lên server một bản sao `{ ...bảnGhiGốc, ...giáTrịForm }`, không `delete` hay sửa trực tiếp state.
+- Ảnh chọn từ thư viện giữ ngoài giá trị form (state riêng), ghép vào khi lưu.
+- Form admin thêm `className="form-inherit-text"` để giữ cỡ chữ của trang.
+
 ### Kiểm tra trước khi commit
 
 ```

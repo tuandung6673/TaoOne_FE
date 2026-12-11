@@ -1,10 +1,11 @@
-import { Button, Input } from "antd";
+import { Button, Form, Input } from "antd";
 import { useMemo, useState } from "react";
 import TelebotService from "../../../core/notification/telebot.service";
 import { marketingApi } from "../api";
 import "./LeadForm.scss";
 import { AdviseForm } from "../types";
-import { isValidPhone } from "../../../shared/utils/phone";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { phoneRule } from "../../../shared/utils/formRules";
 import { useToast } from "../../../shared/ui/useToast";
 import CyanTheme from "../../../core/theme/CyanTheme";
 
@@ -23,41 +24,21 @@ function LeadForm({ source }: Props) {
     const toast = useToast();
     const [sent, setSent] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [form, setForm] = useState<LeadFormState>({
-        name: "",
-        phone: "",
-        // email: "",
-        note: "",
-    });
-    const [errors, setErrors] = useState<Partial<Record<keyof LeadFormState, string>>>({});
+    const [form] = Form.useForm<LeadFormState>();
+    const [submittedPhone, setSubmittedPhone] = useState("");
 
     const nowText = useMemo(() => new Date().toLocaleString("vi-VN"), []);
 
-    const validate = () => {
-        const next: Partial<Record<keyof LeadFormState, string>> = {};
-        if (!form.name.trim()) next.name = "(*) Họ và tên là bắt buộc";
-        if (!form.phone.trim()) next.phone = "(*) Số điện thoại là bắt buộc";
-        else if (!isValidPhone(form.phone)) next.phone = "(*) Số điện thoại chưa đúng định dạng";
-        setErrors(next);
-        return Object.keys(next).length === 0;
-    };
-
-    const handleChange = (key: keyof LeadFormState, value: string) => {
-        setForm((prev) => ({ ...prev, [key]: value }));
-        setErrors((prev) => ({ ...prev, [key]: undefined }));
-    };
-
-    const handleSubmit = async () => {
+    const handleSubmit = async (values: LeadFormState) => {
         if (loading) return;
-        if (!validate()) return;
         setLoading(true);
         try {
             const route = typeof window !== "undefined" ? window.location.pathname : "";
-            const normalizedPhone = form.phone.replace(/\s|\.|-/g, "");
+            const normalizedPhone = values.phone.replace(/\s|\.|-/g, "");
             const advisePayload: AdviseForm = {
-                name: form.name,
+                name: values.name,
                 phone: normalizedPhone,
-                note: form.note,
+                note: values.note,
                 source,
                 status: 0,
                 submitDate: '',
@@ -76,10 +57,10 @@ function LeadForm({ source }: Props) {
                 `- Thời gian: ${new Date().toLocaleString("vi-VN")}\n` +
                 `- Nguồn: ${source}\n` +
                 `- Route: ${route}\n\n` +
-                `- KH: ${form.name}\n` +
+                `- KH: ${values.name}\n` +
                 `- SĐT: ${normalizedPhone}\n` +
                 // (form.email ? `- Email: ${form.email}\n` : "") +
-                (form.note ? `- Ghi chú: ${form.note}\n` : "");
+                (values.note ? `- Ghi chú: ${values.note}\n` : "");
 
             // 2) Keep sending Telegram message
             try {
@@ -90,6 +71,7 @@ function LeadForm({ source }: Props) {
 
             if (apiError) throw apiError;
 
+            setSubmittedPhone(values.phone);
             setSent(true);
             toast.show({
                 severity: "success",
@@ -112,7 +94,7 @@ function LeadForm({ source }: Props) {
             <div className="lead-form-thanks">
                 <div className="lead-form-thanks-title">Cảm ơn bạn đã đăng ký.</div>
                 <div className="lead-form-thanks-desc">
-                    TaoOne sẽ liên hệ theo số <b>{form.phone}</b>. (Ghi nhận lúc {nowText})
+                    TaoOne sẽ liên hệ theo số <b>{submittedPhone}</b>. (Ghi nhận lúc {nowText})
                 </div>
                 <div className="lead-form-thanks-actions">
                     <Button
@@ -120,8 +102,7 @@ function LeadForm({ source }: Props) {
                         className="shop-btn lead-form-secondary"
                         onClick={() => {
                             setSent(false);
-                            setForm({ name: "", phone: "", note: "" });
-                            setErrors({});
+                            form.resetFields();
                         }}
                     >
                         Gửi thêm 1 đăng ký
@@ -135,68 +116,64 @@ function LeadForm({ source }: Props) {
         <CyanTheme>
             <div className="lead-form-wrap">
 
-                <div className="lead-form-grid">
-                    <div className="lead-form-field">
-                        <div className="lead-form-label">Họ và tên *</div>
-                        <Input
-                            className={`w-full ${errors.name ? "lead-form-invalid" : ""}`}
-                            placeholder="Họ tên của bạn"
-                            value={form.name}
-                            onChange={(e) => handleChange("name", e.target.value)}
-                        />
-                        {errors.name && <div className="lead-form-error">{errors.name}</div>}
+                <AppForm
+                    form={form}
+                    validateOnSubmit
+                    initialValues={{ name: "", phone: "", note: "" }}
+                    onFinish={handleSubmit}
+                >
+                    <div className="lead-form-grid">
+                        <Form.Item
+                            className="lead-form-field"
+                            label={<span className="lead-form-label">Họ và tên *</span>}
+                            name="name"
+                            rules={[{ required: true, whitespace: true, message: "(*) Họ và tên là bắt buộc" }]}
+                        >
+                            <Input className="w-full" placeholder="Họ tên của bạn" />
+                        </Form.Item>
+
+                        <Form.Item
+                            className="lead-form-field"
+                            label={<span className="lead-form-label">Số điện thoại *</span>}
+                            name="phone"
+                            validateFirst
+                            rules={[
+                                { required: true, whitespace: true, message: "(*) Số điện thoại là bắt buộc" },
+                                phoneRule("(*) Số điện thoại chưa đúng định dạng"),
+                            ]}
+                        >
+                            <Input className="w-full" placeholder="Số điện thoại của bạn" inputMode="tel" />
+                        </Form.Item>
+
+                        <Form.Item
+                            className="lead-form-field-full"
+                            label={<span className="lead-form-label">Ghi chú</span>}
+                            name="note"
+                        >
+                            <Input.TextArea
+                                className="w-full shop-textarea"
+                                placeholder="Ví dụ: muốn tư vấn mẫu/size, ngân sách, khung giờ tiện nghe máy..."
+                                autoSize
+                            />
+                        </Form.Item>
                     </div>
 
-                    <div className="lead-form-field">
-                        <div className="lead-form-label">Số điện thoại *</div>
-                        <Input
-                            className={`w-full ${errors.phone ? "lead-form-invalid" : ""}`}
-                            placeholder="Số điện thoại của bạn"
-                            value={form.phone}
-                            onChange={(e) => handleChange("phone", e.target.value)}
-                            inputMode="tel"
-                        />
-                        {errors.phone && <div className="lead-form-error">{errors.phone}</div>}
+                    <div className="lead-form-actions">
+                        <Button
+                            type="primary"
+                            htmlType="submit"
+                            block
+                            disabled={loading}
+                            className="shop-btn lead-form-primary"
+                        >
+                            {loading ? "Đang gửi..." : "Đăng ký nhận ưu đãi"}
+                        </Button>
+                        <div className="lead-form-policy">
+                            Bằng việc gửi, bạn đồng ý để TaoOne liên hệ tư vấn và cung cấp thông tin ưu đãi. (Nội dung chính sách sẽ
+                            được cập nhật minh bạch.)
+                        </div>
                     </div>
-
-                    {/* <div className="lead-form-field">
-                        <div className="lead-form-label">Email</div>
-                        <InputText
-                            className="w-full"
-                            placeholder="Email của bạn (không bắt buộc)"
-                            value={form.email}
-                            onChange={(e) => handleChange("email", e.target.value)}
-                            inputMode="email"
-                        />
-                    </div> */}
-
-                    <div className="lead-form-field-full">
-                        <div className="lead-form-label">Ghi chú</div>
-                        <Input.TextArea
-                            className="w-full shop-textarea"
-                            placeholder="Ví dụ: muốn tư vấn mẫu/size, ngân sách, khung giờ tiện nghe máy..."
-                            value={form.note}
-                            onChange={(e) => handleChange("note", e.target.value)}
-                            autoSize
-                        />
-                    </div>
-                </div>
-
-                <div className="lead-form-actions">
-                    <Button
-                        type="primary"
-                        block
-                        disabled={loading}
-                        className="shop-btn lead-form-primary"
-                        onClick={handleSubmit}
-                    >
-                        {loading ? "Đang gửi..." : "Đăng ký nhận ưu đãi"}
-                    </Button>
-                    <div className="lead-form-policy">
-                        Bằng việc gửi, bạn đồng ý để TaoOne liên hệ tư vấn và cung cấp thông tin ưu đãi. (Nội dung chính sách sẽ
-                        được cập nhật minh bạch.)
-                    </div>
-                </div>
+                </AppForm>
             </div>
         </CyanTheme>
     );

@@ -138,24 +138,33 @@
 }
 
 .product-comment-form-field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
+    .ant-form-item-label {
+        padding: 0 0 0.4rem;
+    }
 
-    label {
+    .ant-form-item-label > label {
+        height: auto;
         font-size: 0.875rem;
         font-weight: 600;
         color: var(--text-primary);
     }
-}
 
-.product-comment-invalid {
-    border-color: var(--danger) !important;
-}
+    // Chữ lỗi và viền đỏ do Form của antd quản lý, chỉnh về nét như trước.
+    .ant-form-item-explain {
+        min-height: 0;
+    }
 
-.product-comment-error {
-    color: var(--danger);
-    font-size: 0.8rem;
+    .ant-form-item-explain-error {
+        margin-top: 0.4rem;
+        font-size: 0.8rem;
+        line-height: normal;
+        color: var(--danger);
+    }
+
+    .ant-form-item-has-error .ant-input.ant-input {
+        border-color: var(--danger) !important;
+        box-shadow: none;
+    }
 }
 
 .product-comment-form-actions {

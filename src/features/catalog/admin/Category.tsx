@@ -1,5 +1,5 @@
 /* eslint-disable eqeqeq */
-import { Button, Checkbox, Input, Modal, Select, Table, TableColumnsType } from "antd";
+import { Button, Checkbox, Form, Input, Modal, Select, Table, TableColumnsType } from "antd";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { CategoryDetail, DropdownInterface } from "../types";
@@ -14,6 +14,8 @@ import AdminDrawer from "../../../shared/ui/AdminDrawer";
 import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 import RowActionMenu from "../../../shared/ui/RowActionMenu";
 import { knownValue } from "../../../shared/utils/options";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { flagField } from "../../../shared/utils/formRules";
 import { useToast } from "../../../shared/ui/useToast";
 import { useConfirm } from "../../../shared/ui/useConfirm";
 import "./Category.scss";
@@ -43,6 +45,9 @@ function Category() {
     const [imageUrl, setImageUrl] = useState<string>("");
     const [showImagePicker, setShowImagePicker] = useState<boolean>(false);
     const [expandedKeys, setExpandedKeys] = useState<readonly React.Key[]>([]);
+    // Đổi key để dựng lại form mỗi khi mở hoặc khi dữ liệu chi tiết tải xong (giá trị đầu của form lấy từ state).
+    const [ctgFormKey, setCtgFormKey] = useState(0);
+    const [detailFormKey, setDetailFormKey] = useState(0);
     const { showSpinner, hideSpinner } = useSpinner();
 
     const fetchCategoriesAndDetails = useCallback(async () => {
@@ -202,6 +207,7 @@ function Category() {
             const detail = await catalogApi.getCategoryDetail(id || "");
             setDetailCtg(detail.data);
             setImageUrl(detail.data.img);
+            setCtgFormKey((key) => key + 1);
         } catch (error) {
             console.log(error);
         }
@@ -216,6 +222,7 @@ function Category() {
                 ...detail.data,
                 size: detail.data.size ? detail.data.size.split(',') : [],
             }));
+            setDetailFormKey((key) => key + 1);
         } catch (error) {
             console.log(error);
         }
@@ -223,6 +230,7 @@ function Category() {
 
     const viewCtgDetail = useCallback((id?: string) => {
         setSelectedId(id);
+        setIsChangeAvatar(false);
         fetchCtgDetail(id);
         setVisibleRight(true);
     }, [fetchCtgDetail]);
@@ -233,31 +241,9 @@ function Category() {
         setVisibleLeft(true);
     }, [fetchCtgDetailDetail]);
 
-    const handleCtgChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
-        const { name, checked, value } = e.target;
-        setDetailCtg((prev) => ({
-            ...prev,
-            [name as string]: value != null ? value : checked ? 1 : 0,
-        }));
-    }, []);
-
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target;
-        setDetailDetailCtg((prev) => ({
-            ...prev,
-            [name]: value,
-        }));
-    }, []);
-
-    const handleChangeSize = useCallback((size?: string[] | null) => {
-        setDetailDetailCtg((prev) => ({
-            ...prev,
-            size: size ? [...size] : [],
-        }));
-    }, []);
-
-    const handleSaveDetailCtg = useCallback(async () => {
-        const data: Ctg = detailCtg;
+    const handleSaveDetailCtg = useCallback(async (values: Pick<Ctg, "code" | "name" | "order" | "status" | "is_show_home">) => {
+        // Gửi bản sao để không làm hỏng state (trước đây delete trực tiếp trên state nên mất mã/id khi lưu lỗi).
+        const data: Ctg = { ...detailCtg, ...values };
         data.img = isChangeAvatar
             ? image?.name
             : detailCtg.img;
@@ -280,14 +266,27 @@ function Category() {
                 }
                 setVisibleRight(false);
                 fetchData();
+            } else {
+                toast.show({
+                    severity: "error",
+                    summary: "Thông báo",
+                    detail: response.message || "Không thành công !",
+                    life: 2000,
+                });
             }
         } catch (error) {
             console.log(error);
+            toast.show({
+                severity: "error",
+                summary: "Thông báo",
+                detail: "Không thành công !",
+                life: 2000,
+            });
         }
     }, [detailCtg, isChangeAvatar, image?.name, selectedId, toast, fetchData, uploadAvatar]);
 
-    const submitDetailDetail = useCallback(async () => {
-        const data: any = { ...detailDetailCtg };
+    const submitDetailDetail = useCallback(async (values: { name: string; size: string[] }) => {
+        const data: any = { ...detailDetailCtg, ...values };
         data.size = data.size ? data.size.join(',') : data.size;
         if (!selectedDetailId || selectedDetailId == "" || data.id == "" || !data.id) {
             delete data.id;
@@ -305,6 +304,13 @@ function Category() {
                 });
                 fetchData();
                 setVisibleLeft(false);
+            } else {
+                toast.show({
+                    severity: "error",
+                    summary: "Thông báo",
+                    detail: response.message || "Không thành công !",
+                    life: 2000,
+                });
             }
         } catch (error) {
             toast.show({
@@ -321,6 +327,8 @@ function Category() {
         setVisibleRight(true);
         setDetailCtg(new Ctg());
         setImageUrl("");
+        setIsChangeAvatar(false);
+        setCtgFormKey((key) => key + 1);
     }, []);
 
     const addCtgDetail = useCallback((categoryId?: string) => {
@@ -329,6 +337,7 @@ function Category() {
         const newData: CategoryDetail = new CategoryDetail();
         newData.category_id = categoryId || "";
         setDetailDetailCtg(newData);
+        setDetailFormKey((key) => key + 1);
     }, []);
 
     const rowExpansionTemplate = useCallback((data: CombinedCategory) => {
@@ -439,7 +448,19 @@ function Category() {
             </div>
             <AdminDrawer open={visibleRight} onClose={() => setVisibleRight(false)}>
                 <h2>Loại</h2>
-                <div className="grid catgory">
+                <AppForm
+                    key={ctgFormKey}
+                    className="form-inherit-text"
+                    initialValues={{
+                        code: detailCtg.code,
+                        name: detailCtg.name,
+                        order: detailCtg.order,
+                        status: detailCtg.status,
+                        is_show_home: detailCtg.is_show_home,
+                    }}
+                    onFinish={handleSaveDetailCtg}
+                >
+                    <div className="grid catgory">
                     <div className="col-12 avatar">
                         <img
                             className="w-full"
@@ -450,59 +471,44 @@ function Category() {
                     </div>
                     <div className="col-6">
                         <div>Mã</div>
-                        <Input
-                            className="w-full"
-                            value={detailCtg.code}
-                            name="code"
-                            onChange={handleCtgChange}
-                            disabled={!!selectedId}
-                        />
+                        <Form.Item name="code" noStyle>
+                            <Input className="w-full" name="code" disabled={!!selectedId} />
+                        </Form.Item>
                     </div>
                     <div className="col-6">
                         <div>Tên</div>
-                        <Input
-                            className="w-full"
-                            value={detailCtg.name}
-                            name="name"
-                            onChange={handleCtgChange}
-                        />
+                        <Form.Item name="name" noStyle>
+                            <Input className="w-full" name="name" />
+                        </Form.Item>
                     </div>
                     <div className="col-6">
                         <div>STT</div>
-                        <Input
-                            className="w-full"
-                            value={detailCtg.order.toString()}
-                            name="order"
-                            onChange={handleCtgChange}
-                        />
+                        <Form.Item name="order" noStyle>
+                            <Input className="w-full" name="order" />
+                        </Form.Item>
                     </div>
                     <div className="col-3">
                         <div>Trạng thái</div>
-                        <Checkbox
-                            name="status"
-                            onChange={handleCtgChange}
-                            checked={detailCtg.status === 1 ? true : false}
-                        />
+                        <Form.Item name="status" noStyle {...flagField}>
+                            <Checkbox name="status" />
+                        </Form.Item>
                     </div>
                     <div className="col-3">
                         <div>Hiển thị Trang chủ</div>
-                        <Checkbox
-                            name="is_show_home"
-                            onChange={handleCtgChange}
-                            checked={
-                                detailCtg.is_show_home === 1 ? true : false
-                            }
-                        />
+                        <Form.Item name="is_show_home" noStyle {...flagField}>
+                            <Checkbox name="is_show_home" />
+                        </Form.Item>
                     </div>
-                </div>
-                <div className="flex mt-5 mr-2 justify-content-end">
-                    <div className="cancel-btn mr-2">
-                        <Button onClick={() => setVisibleRight(false)}>Hủy</Button>
                     </div>
-                    <div className="save-btn">
-                        <Button type="primary" onClick={handleSaveDetailCtg}>Lưu</Button>
+                    <div className="flex mt-5 mr-2 justify-content-end">
+                        <div className="cancel-btn mr-2">
+                            <Button onClick={() => setVisibleRight(false)}>Hủy</Button>
+                        </div>
+                        <div className="save-btn">
+                            <Button type="primary" htmlType="submit">Lưu</Button>
+                        </div>
                     </div>
-                </div>
+                </AppForm>
                 <ImagePickerDialog
                     visible={showImagePicker}
                     onHide={handleImagePickerHide}
@@ -521,7 +527,16 @@ function Category() {
                 footer={null}
                 onCancel={() => setVisibleLeft(false)}
             >
-                <div className="grid">
+                <AppForm
+                    key={detailFormKey}
+                    className="form-inherit-text"
+                    initialValues={{
+                        name: detailDetailCtg.name,
+                        size: Array.isArray(detailDetailCtg.size) ? detailDetailCtg.size : [],
+                    }}
+                    onFinish={submitDetailDetail}
+                >
+                    <div className="grid">
                     <div className="col-12">
                         <div>Loại</div>
                         <Select
@@ -533,34 +548,32 @@ function Category() {
                     </div>
                     <div className="col-12">
                         <div>Tên</div>
-                        <Input
-                            className="w-full"
-                            name="name"
-                            value={detailDetailCtg.name}
-                            onChange={handleChange}
-                        />
+                        <Form.Item name="name" noStyle>
+                            <Input className="w-full" name="name" />
+                        </Form.Item>
                     </div>
                     <div className="col-12">
                         <div>Phân loại</div>
                         {/* Gõ rồi Enter để thêm một phiên bản. */}
-                        <Select
-                            mode="tags"
-                            className="chips-input w-full"
-                            open={false}
-                            suffixIcon={null}
-                            value={Array.isArray(detailDetailCtg.size) ? detailDetailCtg.size : []}
-                            onChange={handleChangeSize}
-                        />
+                        <Form.Item name="size" noStyle>
+                            <Select
+                                mode="tags"
+                                className="chips-input w-full"
+                                open={false}
+                                suffixIcon={null}
+                            />
+                        </Form.Item>
                     </div>
-                </div>
-                <div className="flex mt-5 mr-2 justify-content-end">
-                    <div className="cancel-btn mr-2">
-                        <Button onClick={() => setVisibleLeft(false)}>Hủy</Button>
                     </div>
-                    <div className="save-btn">
-                        <Button type="primary" onClick={submitDetailDetail}>Lưu</Button>
+                    <div className="flex mt-5 mr-2 justify-content-end">
+                        <div className="cancel-btn mr-2">
+                            <Button onClick={() => setVisibleLeft(false)}>Hủy</Button>
+                        </div>
+                        <div className="save-btn">
+                            <Button type="primary" htmlType="submit">Lưu</Button>
+                        </div>
                     </div>
-                </div>
+                </AppForm>
             </Modal>
         </>
     );

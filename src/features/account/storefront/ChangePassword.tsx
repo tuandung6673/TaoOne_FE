@@ -1,41 +1,29 @@
 import { EyeInvisibleOutlined, EyeOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Form, Input } from "antd";
 import { useCallback, useState } from "react";
 import { accountApi } from "../api";
 import { useToast } from "../../../shared/ui/useToast";
+import AppForm from "../../../shared/ui/form/AppForm";
+import { useToastOnFailed } from "../../../shared/ui/form/useToastOnFailed";
+import { minLengthRule, sameAsRule } from "../../../shared/utils/formRules";
 import "./ChangePassword.scss";
+
+// Mắt mở khi mật khẩu đang ẩn, như nút cũ.
+const renderEye = (visible: boolean) => (visible ? <EyeInvisibleOutlined /> : <EyeOutlined />);
+
+interface ChangePasswordValues {
+    oldPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+}
 
 function ChangePassword() {
     const toast = useToast();
-    const [oldPassword, setOldPassword] = useState("");
-    const [newPassword, setNewPassword] = useState("");
-    const [confirmPassword, setConfirmPassword] = useState("");
+    const [form] = Form.useForm<ChangePasswordValues>();
+    const onFailed = useToastOnFailed();
     const [saving, setSaving] = useState(false);
-    const [showOldPassword, setShowOldPassword] = useState(false);
-    const [showNewPassword, setShowNewPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-    const handleSubmit = useCallback(async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-
-        if (newPassword.length < 6) {
-            toast.show({
-                severity: "error",
-                summary: "Lỗi",
-                detail: "Mật khẩu mới phải có ít nhất 6 ký tự",
-            });
-            return;
-        }
-
-        if (newPassword !== confirmPassword) {
-            toast.show({
-                severity: "error",
-                summary: "Lỗi",
-                detail: "Mật khẩu mới nhập lại không khớp",
-            });
-            return;
-        }
-
+    const handleSubmit = useCallback(async ({ oldPassword, newPassword }: ChangePasswordValues) => {
         setSaving(true);
         try {
             const response = await accountApi.postChangePassword({
@@ -50,9 +38,7 @@ function ChangePassword() {
                 summary: "Thành công",
                 detail: "Đổi mật khẩu thành công",
             });
-            setOldPassword("");
-            setNewPassword("");
-            setConfirmPassword("");
+            form.resetFields();
         } catch (error: any) {
             toast.show({
                 severity: "error",
@@ -62,81 +48,51 @@ function ChangePassword() {
         } finally {
             setSaving(false);
         }
-    }, [newPassword, confirmPassword, toast, oldPassword]);
+    }, [toast, form]);
 
     return (
         <div className="change-password">
             <h2>Đổi mật khẩu</h2>
-            <form onSubmit={handleSubmit}>
-                <div className="form-group">
-                    <label htmlFor="old-password">Mật khẩu hiện tại</label>
-                    <div className="password-input">
-                        <input
-                            type={showOldPassword ? "text" : "password"}
-                            id="old-password"
-                            value={oldPassword}
-                            onChange={(e) => setOldPassword(e.target.value)}
-                            required
-                        />
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            className="password-input__toggle"
-                            onClick={() => setShowOldPassword((prev) => !prev)}
-                            aria-label={showOldPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                        >
-                            {showOldPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                        </button>
-                    </div>
-                </div>
-                <div className="form-group">
-                    <label htmlFor="new-password">Mật khẩu mới</label>
-                    <div className="password-input">
-                        <input
-                            type={showNewPassword ? "text" : "password"}
-                            id="new-password"
-                            value={newPassword}
-                            onChange={(e) => setNewPassword(e.target.value)}
-                            minLength={6}
-                            required
-                        />
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            className="password-input__toggle"
-                            onClick={() => setShowNewPassword((prev) => !prev)}
-                            aria-label={showNewPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                        >
-                            {showNewPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                        </button>
-                    </div>
-                </div>
-                <div className="form-group">
-                    <label htmlFor="confirm-password">Nhập lại mật khẩu mới</label>
-                    <div className="password-input">
-                        <input
-                            type={showConfirmPassword ? "text" : "password"}
-                            id="confirm-password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            minLength={6}
-                            required
-                        />
-                        <button
-                            type="button"
-                            tabIndex={-1}
-                            className="password-input__toggle"
-                            onClick={() => setShowConfirmPassword((prev) => !prev)}
-                            aria-label={showConfirmPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                        >
-                            {showConfirmPassword ? <EyeInvisibleOutlined /> : <EyeOutlined />}
-                        </button>
-                    </div>
-                </div>
+            <AppForm form={form} toastErrors onFinish={handleSubmit} onFinishFailed={onFailed}>
+                <Form.Item
+                    className="form-group"
+                    label="Mật khẩu hiện tại"
+                    name="oldPassword"
+                    htmlFor="old-password"
+                    rules={[{ required: true, message: "Vui lòng nhập mật khẩu hiện tại" }]}
+                >
+                    <Input.Password iconRender={renderEye} id="old-password" />
+                </Form.Item>
+                <Form.Item
+                    className="form-group"
+                    label="Mật khẩu mới"
+                    name="newPassword"
+                    htmlFor="new-password"
+                    dependencies={["confirmPassword"]}
+                    rules={[
+                        { required: true, message: "Vui lòng nhập mật khẩu mới" },
+                        minLengthRule(6, "Mật khẩu mới phải có ít nhất 6 ký tự"),
+                    ]}
+                >
+                    <Input.Password iconRender={renderEye} id="new-password" />
+                </Form.Item>
+                <Form.Item
+                    className="form-group"
+                    label="Nhập lại mật khẩu mới"
+                    name="confirmPassword"
+                    htmlFor="confirm-password"
+                    dependencies={["newPassword"]}
+                    rules={[
+                        { required: true, message: "Vui lòng nhập lại mật khẩu mới" },
+                        sameAsRule("newPassword", "Mật khẩu mới nhập lại không khớp"),
+                    ]}
+                >
+                    <Input.Password iconRender={renderEye} id="confirm-password" />
+                </Form.Item>
                 <Button type="primary" htmlType="submit" className="shop-btn" loading={saving}>
                     Đổi mật khẩu
                 </Button>
-            </form>
+            </AppForm>
         </div>
     );
 }

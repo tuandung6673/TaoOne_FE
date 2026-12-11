@@ -6,15 +6,16 @@ interface Option {
 }
 
 interface Props {
-    value: string[];
+    // value và onChange do Form.Item cấp khi dùng trong form.
+    value?: string[];
     options: Option[];
-    onChange: (value: string[]) => void;
+    onChange?: (value: string[]) => void;
     placeholder?: string;
     className?: string;
 }
 
 // Ô chọn nhiều giá trị, hiện dạng chip, đầu danh sách có ô "Chọn tất cả".
-function MultiSelect({ value, options, onChange, placeholder, className }: Props) {
+function MultiSelect({ value = [], options, onChange, placeholder, className }: Props) {
     const selectedCount = options.filter((option) => value.includes(option.value)).length;
 
     return (
@@ -40,7 +41,7 @@ function MultiSelect({ value, options, onChange, placeholder, className }: Props
                             <Checkbox
                                 checked={selectedCount === options.length}
                                 indeterminate={selectedCount > 0 && selectedCount < options.length}
-                                onChange={(e) => onChange(e.target.checked ? options.map((option) => option.value) : [])}
+                                onChange={(e) => onChange?.(e.target.checked ? options.map((option) => option.value) : [])}
                             >
                                 Chọn tất cả
                             </Checkbox>

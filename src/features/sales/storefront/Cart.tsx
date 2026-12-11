@@ -11,20 +11,21 @@ import {
     TagOutlined,
     WarningOutlined,
 } from "@ant-design/icons";
-import { Button, Input } from "antd";
-import { useCallback, useMemo, useState } from "react";
+import { Button, Form, Input } from "antd";
+import { useCallback, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../state/CartContext";
 import { useVoucher } from "../state/VoucherContext";
 import { formatNumber } from "../../../shared/utils/format";
 import { useToast } from "../../../shared/ui/useToast";
+import AppForm from "../../../shared/ui/form/AppForm";
 import CyanTheme from "../../../core/theme/CyanTheme";
 import "./cart.scss";
 
 function Cart() {
     const { cartItems, removeFromCart, updateQuantity, getCartTotal, clearCart } = useCart();
     const { appliedCode, result: voucherResult, loading: voucherLoading, error: voucherError, discountAmount, applyVoucher, clearVoucher } = useVoucher();
-    const [voucherInput, setVoucherInput] = useState("");
+    const [voucherForm] = Form.useForm<{ code?: string }>();
     const toast = useToast();
     const navigate = useNavigate();
 
@@ -38,14 +39,14 @@ function Cart() {
 
     const finalTotal = Math.max(getCartTotal() - discountAmount, 0);
 
-    const handleApplyVoucher = useCallback(async () => {
-        await applyVoucher(voucherInput);
-    }, [applyVoucher, voucherInput]);
+    const handleApplyVoucher = useCallback(async ({ code }: { code?: string }) => {
+        await applyVoucher(code ?? "");
+    }, [applyVoucher]);
 
     const handleRemoveVoucher = useCallback(() => {
-        setVoucherInput("");
+        voucherForm.resetFields();
         clearVoucher();
-    }, [clearVoucher]);
+    }, [clearVoucher, voucherForm]);
 
     const handleRemoveItem = useCallback((itemId: string, size?: string) => {
         removeFromCart(itemId, size);
@@ -197,22 +198,19 @@ function Cart() {
                                     </button>
                                 </div>
                             ) : (
-                                <div className="voucher_input_row">
-                                    <Input
-                                        placeholder="Nhập mã giảm giá"
-                                        value={voucherInput}
-                                        onChange={(e) => setVoucherInput(e.target.value)}
-                                        onKeyDown={(e) => e.key === "Enter" && handleApplyVoucher()}
-                                    />
+                                <AppForm form={voucherForm} className="voucher_input_row" onFinish={handleApplyVoucher}>
+                                    <Form.Item name="code" noStyle>
+                                        <Input placeholder="Nhập mã giảm giá" />
+                                    </Form.Item>
                                     <Button
                                         type="primary"
+                                        htmlType="submit"
                                         className="shop-btn"
-                                        onClick={handleApplyVoucher}
                                         loading={voucherLoading}
                                     >
                                         Áp dụng
                                     </Button>
-                                </div>
+                                </AppForm>
                             )}
                             {voucherError && (
                                 <div className="voucher_error">

@@ -1,10 +1,10 @@
 import { PlusOutlined, WarningOutlined } from "@ant-design/icons";
-import { Button, Input, Select } from "antd";
+import { Button, Form, Input, Select } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { v4 as uuidv4 } from 'uuid';
 import { BANK_INFO, TIEN_COC } from "../constants";
-import { CartItem, PaymentForm } from "../types";
+import { CartItem, PaymentForm, UserInfo } from "../types";
 import { useCart } from "../state/CartContext";
 import { useAuth } from "../../../core/auth/useAuth";
 import { useVoucher } from "../state/VoucherContext";
@@ -16,6 +16,7 @@ import ThankYou from "./ThankYou";
 import { useToast } from "../../../shared/ui/useToast";
 import { useConfirm } from "../../../shared/ui/useConfirm";
 import { knownValue } from "../../../shared/utils/options";
+import AppForm from "../../../shared/ui/form/AppForm";
 import CyanTheme from "../../../core/theme/CyanTheme";
 import "./payment.scss";
 
@@ -24,6 +25,9 @@ enum PaymentMethod {
     CheckPayment = "checkPayment", //1
     CashPayment = "cashPayment", //2
 }
+
+// Các ô thuộc phần địa chỉ giao hàng (đổi sang "địa chỉ mới" hoặc chọn địa chỉ đã lưu sẽ đặt lại nhóm này).
+const ADDRESS_FIELDS = ["name", "phone", "tp", "qh", "px", "address"];
 
 interface LocationOption {
     label: string;
@@ -58,21 +62,17 @@ interface Props {
 function Payment({ getProductDetail, getAddressList }: Props) {
     const [queryParams] = useSearchParams();
     const sizeOneItemSelected = queryParams.get('size');
+    const [form] = Form.useForm();
     const [cityList, setCityList] = useState<LocationOption[]>([]);
-    const [selectCity, setSelectCity] = useState<number>();
     const [proviceList, setProviceList] = useState<LocationOption[]>([]);
-    const [selectProvice, setSelectProvice] = useState<number>();
     const [districtList, setDistrictList] = useState<LocationOption[]>([]);
-    const [selectDistrict, setSelectDistrict] = useState<number>();
+    // Tỉnh/huyện/xã trong form là chuỗi tên (đúng như gửi lên server); ô chọn tìm mã tương ứng trong danh sách để hiển thị.
     const [showThankYou, setShowThankYou] = useState(false);
     const toast = useToast();
     const confirmDialog = useConfirm();
     const [productDetail, setProductDetail] = useState<PurchasableProduct>();
-    const [paymentForm, setPaymentForm] = useState<PaymentForm>({
-        ...new PaymentForm(),
-        payment_method: PaymentMethod.CheckPayment,
-    });
-    const [formError, setFormError] = useState<Partial<PaymentForm>>({});
+    // Đơn đã gửi, dùng cho trang cảm ơn.
+    const [submittedForm, setSubmittedForm] = useState<PaymentForm>(new PaymentForm());
     // const [quantity, setQuantity] = useState<number>(0);
     const [selectedMethod, setSelectedMethod] = useState<PaymentMethod>(
         PaymentMethod.CheckPayment
@@ -109,18 +109,12 @@ function Payment({ getProductDetail, getAddressList }: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [sizeOneItemSelected]);
 
-    const handleInputChange = useCallback((
-        event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-    ) => {
-        const { name, value } = event.target;
-        setPaymentForm((prev) => ({ ...prev, [name]: value }));
-    }, []);
-
     const handlePhoneBlur = useCallback(async () => {
-        if (isCartFlow && appliedCode && paymentForm.phone) {
-            await applyVoucher(appliedCode, paymentForm.phone);
+        const phone = form.getFieldValue("phone");
+        if (isCartFlow && appliedCode && phone) {
+            await applyVoucher(appliedCode, phone);
         }
-    }, [isCartFlow, appliedCode, paymentForm.phone, applyVoucher]);
+    }, [form, isCartFlow, appliedCode, applyVoucher]);
 
     const handleClearCart = useCallback(() => {
         setTimeout(() => {
@@ -226,36 +220,29 @@ function Payment({ getProductDetail, getAddressList }: Props) {
 
     const applySavedAddress = useCallback(async (addr: SavedAddress) => {
         setSelectedAddressId(addr.id);
-        setFormError({});
-        setPaymentForm((prev) => ({
-            ...prev,
+        form.setFieldsValue({
             name: addr.receiver_name,
             phone: addr.phone,
             tp: addr.tp,
             qh: addr.qh,
             px: addr.px,
             address: addr.address,
-        }));
+        });
+        form.setFields(ADDRESS_FIELDS.map((name) => ({ name, errors: [] })));
 
-        setSelectProvice(undefined);
-        setSelectDistrict(undefined);
         setProviceList([]);
         setDistrictList([]);
 
         try {
             const cities = await fetchCity();
             const cityMatch = cities?.find((c) => c.label === addr.tp);
-            setSelectCity(cityMatch?.value);
             if (!cityMatch) return;
 
             const districts = await fetchProvice(cityMatch.value);
             const districtMatch = districts?.find((d) => d.label === addr.qh);
-            setSelectProvice(districtMatch?.value);
             if (!districtMatch) return;
 
-            const wards = await fetchDistrict(districtMatch.value);
-            const wardMatch = wards?.find((w) => w.label === addr.px);
-            setSelectDistrict(wardMatch?.value);
+            await fetchDistrict(districtMatch.value);
         } catch (error) {
             console.log(error);
         }
@@ -264,63 +251,36 @@ function Payment({ getProductDetail, getAddressList }: Props) {
 
     const handleUseNewAddress = useCallback(() => {
         setSelectedAddressId(undefined);
-        setFormError({});
-        setPaymentForm((prev) => ({
-            ...prev,
-            name: "",
-            phone: "",
-            tp: "",
-            qh: "",
-            px: "",
-            address: "",
-        }));
-        setSelectCity(undefined);
-        setSelectProvice(undefined);
-        setSelectDistrict(undefined);
+        // Xóa cả giá trị lẫn lỗi của nhóm ô địa chỉ; Email, Ghi chú giữ nguyên.
+        form.resetFields(ADDRESS_FIELDS);
         setProviceList([]);
         setDistrictList([]);
-    }, []);
+    }, [form]);
 
-    const handleCityChange = useCallback((option?: LocationOption) => {
-        if (option) {
-            setSelectCity(option.value);
-            setPaymentForm((prev) => ({
-                ...prev,
-                tp: option.label,
-            }));
-            setDistrictList([]);
-        }
-        fetchProvice(option?.value ?? 0);
-    }, []);
+    const handleCityChange = useCallback((code: number) => {
+        // Đổi tỉnh thì huyện/xã cũ không còn hợp lệ: xóa để người dùng chọn lại.
+        form.setFieldsValue({ qh: "", px: "" });
+        setProviceList([]);
+        setDistrictList([]);
+        fetchProvice(code);
+    }, [form]);
 
-    const handleProvideChange = useCallback((option?: LocationOption) => {
-        if (option) {
-            setSelectProvice(option.value);
-            setPaymentForm((prev) => ({
-                ...prev,
-                qh: option.label,
-            }));
-        }
-        fetchDistrict(option?.value ?? 0);
-    }, []);
-
-    const handleDistrictChange = useCallback((option?: LocationOption) => {
-        if (option) {
-            setSelectDistrict(option.value);
-            setPaymentForm((prev) => ({
-                ...prev,
-                px: option.label,
-            }));
-        }
-    }, []);
+    const handleProvideChange = useCallback((code: number) => {
+        form.setFieldsValue({ px: "" });
+        setDistrictList([]);
+        fetchDistrict(code);
+    }, [form]);
 
     const handleRadioChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         setSelectedMethod(event.target.value as PaymentMethod);
-        setPaymentForm((prev) => ({
-            ...prev,
-            payment_method: event.target.value,
-        }));
     }, []);
+
+    // Ô chọn: giá trị lưu trong form là tên (nhãn), hiển thị bằng mã tìm trong danh sách.
+    const labelToCode = (list: LocationOption[]) => (label?: string) => ({
+        value: knownValue(list, list.find((item) => item.label === label)?.value),
+    });
+    const codeToLabel = (list: LocationOption[]) => (code: number) =>
+        list.find((item) => item.value === code)?.label ?? "";
 
     const fetchDetailProduct = async (id: string) => {
         try {
@@ -336,18 +296,6 @@ function Payment({ getProductDetail, getAddressList }: Props) {
         } catch (error) {
             console.log(error);
         }
-    };
-
-    const validateForm = () => {
-        const errors: Partial<PaymentForm> = {};
-        if (!paymentForm.name) errors.name = "(*) Họ và tên là bắt buộc";
-        if (!paymentForm.phone) errors.phone = "(*) Số điện thoại là bắt buộc";
-        if (!paymentForm.tp) errors.tp = "(*) Tỉnh/Thành phố là bắt buộc";
-        if (!paymentForm.qh) errors.qh = "(*) Quận/Huyện là bắt buộc";
-        if (!paymentForm.px) errors.px = "(*) Phường/Xã là bắt buộc";
-        if (!paymentForm.address) errors.address = "(*) Địa chỉ là bắt buộc";
-        setFormError(errors);
-        return Object.keys(errors).length === 0;
     };
 
     const sendTeleMessage = async (
@@ -376,10 +324,8 @@ function Payment({ getProductDetail, getAddressList }: Props) {
         }
     };
 
-    const handleSubmit = async () => {
-        if (!validateForm()) return;
-
-        const data: any = { ...paymentForm };
+    const handleSubmit = async (values: Partial<PaymentForm>) => {
+        const data: any = { ...new PaymentForm(), payment_method: selectedMethod, ...values };
         if (!data.date) {
             delete data.date;
         }
@@ -406,11 +352,24 @@ function Payment({ getProductDetail, getAddressList }: Props) {
                         summary: "Thành công",
                         detail: "Đặt hàng thành công !",
                     });
+                    setSubmittedForm(data);
+                    setShowThankYou(true);
+                    sendTeleMessage(data, productDetail);
+                } else {
+                    // Trước đây trang cảm ơn vẫn hiện dù đặt hàng không thành công.
+                    toast.show({
+                        severity: "error",
+                        summary: "Đặt hàng không thành công",
+                        detail: response.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
+                    });
                 }
-                setShowThankYou(true);
-                sendTeleMessage(data, productDetail);
-            } catch (error) {
+            } catch (error: any) {
                 console.log(error);
+                toast.show({
+                    severity: "error",
+                    summary: "Đặt hàng không thành công",
+                    detail: error?.response?.data?.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
+                });
             }
             return;
         }
@@ -448,11 +407,19 @@ function Payment({ getProductDetail, getAddressList }: Props) {
                             summary: "Thành công",
                             detail: "Đặt hàng thành công !",
                         });
+                        setSubmittedForm(data);
+                        setShowThankYou(true);
+                        sendTeleMessage(data, undefined, cartItems);
+                        clearVoucher();
+                        handleClearCart();
+                    } else {
+                        // Trước đây trang cảm ơn vẫn hiện và giỏ hàng bị xóa dù đặt hàng không thành công.
+                        toast.show({
+                            severity: "error",
+                            summary: "Đặt hàng không thành công",
+                            detail: response.message || "Đã có lỗi xảy ra. Vui lòng thử lại.",
+                        });
                     }
-                    setShowThankYou(true);
-                    sendTeleMessage(data, undefined, cartItems);
-                    clearVoucher();
-                    handleClearCart();
                 } catch (error: any) {
                     toast.show({
                         severity: "error",
@@ -465,7 +432,7 @@ function Payment({ getProductDetail, getAddressList }: Props) {
             // Xác nhận lại lượt dùng chính xác cho khách này trước khi cho đặt hàng.
             if (appliedCode) {
                 const codeAttempted = appliedCode;
-                const outcome = await applyVoucher(codeAttempted, paymentForm.phone);
+                const outcome = await applyVoucher(codeAttempted, values.phone ?? "");
                 if (!outcome.valid) {
                     confirmDialog({
                         header: "Mã giảm giá không áp dụng được",
@@ -488,11 +455,17 @@ function Payment({ getProductDetail, getAddressList }: Props) {
     return (
         <>
             {showThankYou ? (
-                <ThankYou paymentForm={paymentForm} />
+                <ThankYou paymentForm={submittedForm} />
             ) : (
                 <CyanTheme>
                     <div className="flex justify-content-center">
-                        <div className="sm-col-12 md:col-8 lg:col-6 xl:col-4 main-form">
+                        <AppForm
+                            form={form}
+                            validateOnSubmit
+                            className="sm-col-12 md:col-8 lg:col-6 xl:col-4 main-form form-inherit-text"
+                            initialValues={{ ...new UserInfo(), note: "" }}
+                            onFinish={handleSubmit}
+                        >
                             {!!itemId && productDetail && (
                                 <div className="flex pm-product">
                                     <div className="col-3 pm-product__img">
@@ -570,44 +543,26 @@ function Payment({ getProductDetail, getAddressList }: Props) {
                             <div className="grid user-info">
                                 <div className="col-12">
                                     <div>Họ và tên *</div>
-                                    <Input
-                                        className="w-full"
-                                        placeholder="Họ tên của bạn"
-                                        name="name"
-                                        value={paymentForm.name}
-                                        onChange={handleInputChange}
-                                    />
-                                    {formError.name && (
-                                        <div className="error">
-                                            {formError.name}
-                                        </div>
-                                    )}
+                                    <Form.Item name="name" rules={[{ required: true, message: "(*) Họ và tên là bắt buộc" }]}>
+                                        <Input className="w-full" placeholder="Họ tên của bạn" name="name" />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Số điện thoại *</div>
-                                    <Input
-                                        className="w-full"
-                                        placeholder="Số điện thoại của bạn"
-                                        name="phone"
-                                        value={paymentForm.phone}
-                                        onChange={handleInputChange}
-                                        onBlur={handlePhoneBlur}
-                                    />
-                                    {formError.phone && (
-                                        <div className="error">
-                                            {formError.phone}
-                                        </div>
-                                    )}
+                                    <Form.Item name="phone" rules={[{ required: true, message: "(*) Số điện thoại là bắt buộc" }]}>
+                                        <Input
+                                            className="w-full"
+                                            placeholder="Số điện thoại của bạn"
+                                            name="phone"
+                                            onBlur={handlePhoneBlur}
+                                        />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Email</div>
-                                    <Input
-                                        className="w-full"
-                                        placeholder="Email của bạn"
-                                        name="email"
-                                        value={paymentForm.email}
-                                        onChange={handleInputChange}
-                                    />
+                                    <Form.Item name="email">
+                                        <Input className="w-full" placeholder="Email của bạn" name="email" />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Tỉnh/Thành phố *</div>
@@ -618,81 +573,65 @@ function Payment({ getProductDetail, getAddressList }: Props) {
                                         value={paymentForm.tp}
                                         onChange={handleInputChange}
                                     /> */}
-                                    <Select
-                                        className="w-full"
-                                        value={knownValue(cityList, selectCity)}
-                                        options={cityList}
-                                        placeholder="Chọn thành phố"
-                                        notFoundContent="Không có dữ liệu"
-                                        onChange={(value) =>
-                                            handleCityChange(
-                                                cityList.find((item) => item.value === value)
-                                            )
-                                        }
-                                    />
-                                    {formError.tp && (
-                                        <div className="error">{formError.tp}</div>
-                                    )}
+                                    <Form.Item
+                                        name="tp"
+                                        rules={[{ required: true, message: "(*) Tỉnh/Thành phố là bắt buộc" }]}
+                                        getValueProps={labelToCode(cityList)}
+                                        getValueFromEvent={codeToLabel(cityList)}
+                                    >
+                                        <Select
+                                            className="w-full"
+                                            options={cityList}
+                                            placeholder="Chọn thành phố"
+                                            notFoundContent="Không có dữ liệu"
+                                            onChange={handleCityChange}
+                                        />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Quận/Huyện *</div>
-                                    <Select
-                                        className="w-full"
-                                        value={knownValue(proviceList, selectProvice)}
-                                        options={proviceList}
-                                        placeholder="Chọn quận/huyện"
-                                        notFoundContent="Không có dữ liệu"
-                                        onChange={(value) =>
-                                            handleProvideChange(
-                                                proviceList.find((item) => item.value === value)
-                                            )
-                                        }
-                                    />
-                                    {formError.qh && (
-                                        <div className="error">{formError.qh}</div>
-                                    )}
+                                    <Form.Item
+                                        name="qh"
+                                        rules={[{ required: true, message: "(*) Quận/Huyện là bắt buộc" }]}
+                                        getValueProps={labelToCode(proviceList)}
+                                        getValueFromEvent={codeToLabel(proviceList)}
+                                    >
+                                        <Select
+                                            className="w-full"
+                                            options={proviceList}
+                                            placeholder="Chọn quận/huyện"
+                                            notFoundContent="Không có dữ liệu"
+                                            onChange={handleProvideChange}
+                                        />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Phường/Xã *</div>
-                                    <Select
-                                        className="w-full"
-                                        value={knownValue(districtList, selectDistrict)}
-                                        options={districtList}
-                                        placeholder="Chọn phường/xã"
-                                        notFoundContent="Không có dữ liệu"
-                                        onChange={(value) =>
-                                            handleDistrictChange(
-                                                districtList.find((item) => item.value === value)
-                                            )
-                                        }
-                                    />
-                                    {formError.px && (
-                                        <div className="error">{formError.px}</div>
-                                    )}
+                                    <Form.Item
+                                        name="px"
+                                        rules={[{ required: true, message: "(*) Phường/Xã là bắt buộc" }]}
+                                        getValueProps={labelToCode(districtList)}
+                                        getValueFromEvent={codeToLabel(districtList)}
+                                    >
+                                        <Select
+                                            className="w-full"
+                                            options={districtList}
+                                            placeholder="Chọn phường/xã"
+                                            notFoundContent="Không có dữ liệu"
+                                        />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12 md:col-6">
                                     <div>Địa chỉ (cũ) *</div>
-                                    <Input
-                                        className="w-full"
-                                        placeholder="Địa chỉ của bạn"
-                                        name="address"
-                                        value={paymentForm.address}
-                                        onChange={handleInputChange}
-                                    />
-                                    {formError.address && (
-                                        <div className="error">
-                                            {formError.address}
-                                        </div>
-                                    )}
+                                    <Form.Item name="address" rules={[{ required: true, message: "(*) Địa chỉ là bắt buộc" }]}>
+                                        <Input className="w-full" placeholder="Địa chỉ của bạn" name="address" />
+                                    </Form.Item>
                                 </div>
                                 <div className="col-12">
                                     <div>Ghi chú</div>
-                                    <Input.TextArea
-                                        className="w-full shop-textarea"
-                                        name="note"
-                                        value={paymentForm.note}
-                                        onChange={handleInputChange}
-                                    />
+                                    <Form.Item name="note" noStyle>
+                                        <Input.TextArea className="w-full shop-textarea" name="note" />
+                                    </Form.Item>
                                 </div>
                             </div>
                             <div className="overview">
@@ -822,12 +761,12 @@ function Payment({ getProductDetail, getAddressList }: Props) {
                             </div>
                             <div className="flex justify-content-center">
                                 <div className="col-8 md:col-5 order">
-                                    <Button type="primary" block className="shop-btn" onClick={handleSubmit}>
+                                    <Button type="primary" block className="shop-btn" htmlType="submit">
                                         Đặt hàng
                                     </Button>
                                 </div>
                             </div>
-                        </div>
+                        </AppForm>
                     </div>
                 </CyanTheme>
             )}

@@ -1,6 +1,4 @@
-import { CalendarOutlined } from "@ant-design/icons";
-import { Button, Checkbox, DatePicker, Input, Radio } from "antd";
-import dayjs, { Dayjs } from "dayjs";
+import { Button, Checkbox, Form, Input, Radio } from "antd";
 import queryString from "query-string";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -10,7 +8,11 @@ import { formatDateParam } from "../../../shared/utils/format";
 import { useToast } from "../../../shared/ui/useToast";
 import AppBreadcrumb from "../../../shared/ui/AppBreadcrumb";
 import MultiSelect from "../../../shared/ui/MultiSelect";
-import { intKeyFilter } from "../../../shared/utils/intKeyFilter";
+import AppForm from "../../../shared/ui/form/AppForm";
+import DateRangeField from "../../../shared/ui/form/DateRangeField";
+import IntegerInput from "../../../shared/ui/form/IntegerInput";
+import { useToastOnFailed } from "../../../shared/ui/form/useToastOnFailed";
+import { flagField } from "../../../shared/utils/formRules";
 import "./VoucherDetail.scss";
 
 // Danh mục sản phẩm thuộc catalog, được `app` truyền vào.
@@ -37,8 +39,13 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
 
     const breadcrumbItems = [{ label: "Voucher" }, { label: !!voucherId ? "Chỉnh sửa" : "Thêm mới" }];
 
-    const [formData, setFormData] = useState<VoucherModel>(new VoucherModel());
-    const [dateRange, setDateRange] = useState<(Date | null)[] | null>(null);
+    const [form] = Form.useForm();
+    // Bản ghi gốc từ server; giá trị người dùng sửa nằm trong form. Phạm vi danh mục giữ ở state riêng bên dưới.
+    const [record, setRecord] = useState<VoucherModel>(new VoucherModel());
+    const discountType: VoucherModel["discount_type"] = Form.useWatch("discount_type", form);
+    const applyScope: VoucherModel["apply_scope"] = Form.useWatch("apply_scope", form);
+    // Hai ô bắt buộc báo bằng hai toast cảnh báo riêng: lỗi đầu tiên theo thứ tự ô quyết định câu hiện ra.
+    const onFinishFailed = useToastOnFailed({ severity: "warn", summary: "Thiếu thông tin", life: 2000 });
 
     const [categoryOptions, setCategoryOptions] = useState<ScopeCategory[]>([]);
     const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
@@ -71,10 +78,14 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
         try {
             const res = await salesApi.getVoucherDetail(id);
             const detail: VoucherModel = res?.data ?? res;
-            setFormData(detail);
-            if (detail.start_date && detail.end_date) {
-                setDateRange([new Date(detail.start_date), new Date(detail.end_date)]);
-            }
+            setRecord(detail);
+            form.setFieldsValue({
+                ...detail,
+                dateRange:
+                    detail.start_date && detail.end_date
+                        ? [new Date(detail.start_date), new Date(detail.end_date)]
+                        : undefined,
+            });
             if (detail.apply_scope === "category" && Array.isArray(detail.categories)) {
                 const catIds = detail.categories.map((c) => c.category_id);
                 setSelectedCategoryIds(catIds);
@@ -98,7 +109,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 life: 2000
             });
         }
-    }, [fetchCategoryDetails, toast]);
+    }, [fetchCategoryDetails, toast, form]);
 
     useEffect(() => {
         const init = async () => {
@@ -109,14 +120,6 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
         };
         init();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
-
-    const handleChange = useCallback((e: { target: { name?: string; value?: any; checked?: boolean } }) => {
-        const { name, checked, value } = e.target;
-        setFormData((prev) => ({
-            ...prev,
-            [name as string]: value != null ? value : checked ? 1 : 0
-        }));
     }, []);
 
     const handleCategorySelectChange = useCallback((ids: string[]) => {
@@ -156,32 +159,15 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
     const handleBack = useCallback(() => navigate(-1), [navigate]);
 
     const handleSubmit = useCallback(async () => {
-        if (!formData.code.trim() || !formData.name.trim()) {
-            toast.show({
-                severity: "warn",
-                summary: "Thiếu thông tin",
-                detail: "Vui lòng nhập Code và Tên voucher",
-                life: 2000
-            });
-            return;
-        }
-
-        if (!dateRange || !dateRange[0] || !dateRange[1]) {
-            toast.show({
-                severity: "warn",
-                summary: "Thiếu thông tin",
-                detail: "Vui lòng chọn thời gian hiệu lực",
-                life: 2000
-            });
-            return;
-        }
-
+        // Đọc cả ô đang bị ẩn (ví dụ "Giảm tối đa" khi chọn giảm theo số tiền) để giữ giá trị đã nhập.
+        const { dateRange, ...values } = form.getFieldsValue(true);
         const data: any = {
-            ...formData,
+            ...record,
+            ...values,
             start_date: formatDateParam(dateRange[0]),
             end_date: formatDateParam(dateRange[1]),
             categories:
-                formData.apply_scope === "category"
+                values.apply_scope === "category"
                     ? selectedCategoryIds.map((catId) => ({
                           category_id: catId,
                           category_details: (selectedDetailsMap[catId] ?? []).map((detailId) => ({
@@ -216,9 +202,18 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 life: 2000
             });
         }
-    }, [formData, dateRange, selectedCategoryIds, voucherId, toast, selectedDetailsMap, navigate]);
+    }, [form, record, selectedCategoryIds, voucherId, toast, selectedDetailsMap, navigate]);
 
     return (
+        <AppForm
+            form={form}
+            className="form-inherit-text"
+            toastErrors
+            validateOnSubmit
+            initialValues={{ ...new VoucherModel(), dateRange: undefined }}
+            onFinish={handleSubmit}
+            onFinishFailed={onFinishFailed}
+        >
         <div className="detail-wrapper voucher-detail-admin">
             <div className="header">
                 <AppBreadcrumb items={breadcrumbItems} />
@@ -229,7 +224,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                             <Button onClick={handleBack}>Hủy</Button>
                         </div>
                         <div className="save-btn">
-                            <Button type="primary" onClick={handleSubmit}>Lưu</Button>
+                            <Button type="primary" htmlType="submit">Lưu</Button>
                         </div>
                     </div>
                 </div>
@@ -240,178 +235,113 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 <div className="grid">
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Code</label>
-                        <Input
+                        <Form.Item
                             name="code"
-                            className="w-full"
-                            value={formData.code}
-                            onChange={handleChange}
-                        />
+                            noStyle
+                            rules={[{ required: true, whitespace: true, message: "Vui lòng nhập Code và Tên voucher" }]}
+                        >
+                            <Input name="code" className="w-full" />
+                        </Form.Item>
                     </div>
                     <div className="col-12 md:col-8">
                         <label className="voucher-label">Tên voucher</label>
-                        <Input
+                        <Form.Item
                             name="name"
-                            className="w-full"
-                            value={formData.name}
-                            onChange={handleChange}
-                        />
+                            noStyle
+                            rules={[{ required: true, whitespace: true, message: "Vui lòng nhập Code và Tên voucher" }]}
+                        >
+                            <Input name="name" className="w-full" />
+                        </Form.Item>
                     </div>
 
                     <div className="col-12">
                         <label className="voucher-label">Loại giảm giá</label>
-                        <div className="flex gap-4 mt-2">
-                            <Radio
-                                id="discount_percent"
-                                name="discount_type"
-                                checked={formData.discount_type === "percent"}
-                                onChange={() => setFormData((prev) => ({ ...prev, discount_type: "percent" }))}
-                            >
-                                Giảm theo %
-                            </Radio>
-                            <Radio
-                                id="discount_amount"
-                                name="discount_type"
-                                checked={formData.discount_type === "amount"}
-                                onChange={() => setFormData((prev) => ({ ...prev, discount_type: "amount" }))}
-                            >
-                                Giảm theo số tiền
-                            </Radio>
-                        </div>
+                        <Form.Item name="discount_type" noStyle>
+                            <Radio.Group className="flex gap-4 mt-2">
+                                <Radio id="discount_percent" name="discount_type" value="percent">
+                                    Giảm theo %
+                                </Radio>
+                                <Radio id="discount_amount" name="discount_type" value="amount">
+                                    Giảm theo số tiền
+                                </Radio>
+                            </Radio.Group>
+                        </Form.Item>
                     </div>
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">
-                            {formData.discount_type === "percent" ? "Giá trị giảm (%)" : "Giá trị giảm (VNĐ)"}
+                            {discountType === "percent" ? "Giá trị giảm (%)" : "Giá trị giảm (VNĐ)"}
                         </label>
-                        <Input
-                            name="discount_value"
-                            {...intKeyFilter}
-                            className="w-full"
-                            value={String(formData.discount_value)}
-                            onChange={(e) =>
-                                setFormData((prev) => ({ ...prev, discount_value: Number(e.target.value) || 0 }))
-                            }
-                        />
+                        <Form.Item name="discount_value" noStyle normalize={(value) => value ?? 0}>
+                            <IntegerInput name="discount_value" valueType="number" className="w-full" />
+                        </Form.Item>
                     </div>
 
-                    {formData.discount_type === "percent" && (
+                    {discountType === "percent" && (
                         <div className="col-12 md:col-4">
                             <label className="voucher-label">Giảm tối đa (VNĐ)</label>
-                            <Input
-                                {...intKeyFilter}
-                                className="w-full"
-                                value={formData.max_discount_amount != null ? String(formData.max_discount_amount) : ""}
-                                onChange={(e) =>
-                                    setFormData((prev) => ({
-                                        ...prev,
-                                        max_discount_amount: e.target.value ? Number(e.target.value) : null
-                                    }))
-                                }
-                                placeholder="Không giới hạn"
-                            />
+                            <Form.Item name="max_discount_amount" noStyle>
+                                <IntegerInput valueType="number" className="w-full" placeholder="Không giới hạn" />
+                            </Form.Item>
                         </div>
                     )}
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giá trị đơn tối thiểu (VNĐ)</label>
-                        <Input
-                            {...intKeyFilter}
-                            className="w-full"
-                            value={formData.min_order_amount != null ? String(formData.min_order_amount) : ""}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    min_order_amount: e.target.value ? Number(e.target.value) : null
-                                }))
-                            }
-                            placeholder="Không yêu cầu"
-                        />
+                        <Form.Item name="min_order_amount" noStyle>
+                            <IntegerInput valueType="number" className="w-full" placeholder="Không yêu cầu" />
+                        </Form.Item>
                     </div>
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Thời gian hiệu lực</label>
-                        <DatePicker.RangePicker
-                            className="app-picker w-full"
-                            value={dateRange?.[0] && dateRange[1] ? [dayjs(dateRange[0]), dayjs(dateRange[1])] : null}
-                            onChange={(values) =>
-                                setDateRange(values ? values.map((value) => (value as Dayjs).startOf("day").toDate()) : null)
-                            }
-                            format="DD/MM/YYYY"
-                            separator="-"
-                            placeholder={["", ""]}
-                            inputReadOnly
-                            allowClear={false}
-                            suffixIcon={<CalendarOutlined />}
-                        />
+                        <Form.Item
+                            name="dateRange"
+                            noStyle
+                            rules={[{ required: true, message: "Vui lòng chọn thời gian hiệu lực" }]}
+                        >
+                            <DateRangeField className="w-full" />
+                        </Form.Item>
                     </div>
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giới hạn tổng lượt dùng</label>
-                        <Input
-                            {...intKeyFilter}
-                            className="w-full"
-                            value={formData.usage_limit != null ? String(formData.usage_limit) : ""}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    usage_limit: e.target.value ? Number(e.target.value) : null
-                                }))
-                            }
-                            placeholder="Không giới hạn"
-                        />
+                        <Form.Item name="usage_limit" noStyle>
+                            <IntegerInput valueType="number" className="w-full" placeholder="Không giới hạn" />
+                        </Form.Item>
                     </div>
 
                     <div className="col-12 md:col-4">
                         <label className="voucher-label">Giới hạn lượt dùng/khách (SĐT)</label>
-                        <Input
-                            {...intKeyFilter}
-                            className="w-full"
-                            value={formData.usage_limit_per_user != null ? String(formData.usage_limit_per_user) : ""}
-                            onChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    usage_limit_per_user: e.target.value ? Number(e.target.value) : null
-                                }))
-                            }
-                            placeholder="Không giới hạn"
-                        />
+                        <Form.Item name="usage_limit_per_user" noStyle>
+                            <IntegerInput valueType="number" className="w-full" placeholder="Không giới hạn" />
+                        </Form.Item>
                     </div>
 
                     <div className="col-12 md:col-4 flex align-items-end">
-                        <Checkbox
-                            id="status"
-                            name="status"
-                            onChange={handleChange}
-                            checked={formData.status === 1}
-                        >
-                            Kích hoạt voucher
-                        </Checkbox>
+                        <Form.Item name="status" noStyle {...flagField}>
+                            <Checkbox id="status" name="status">
+                                Kích hoạt voucher
+                            </Checkbox>
+                        </Form.Item>
                     </div>
                 </div>
             </div>
 
             <div className="card voucher-form-card">
                 <div className="voucher-section-title">B. Phạm vi áp dụng</div>
-                <div className="flex gap-4 mb-3">
-                    <Radio
-                        id="scope_all"
-                        name="apply_scope"
-                        checked={formData.apply_scope === "all"}
-                        onChange={() => setFormData((prev) => ({ ...prev, apply_scope: "all" }))}
-                    >
-                        Áp dụng toàn bộ sản phẩm
-                    </Radio>
-                    <Radio
-                        id="scope_category"
-                        name="apply_scope"
-                        checked={formData.apply_scope === "category"}
-                        onChange={() => setFormData((prev) => ({ ...prev, apply_scope: "category" }))}
-                    >
-                        Áp dụng theo danh mục
-                    </Radio>
-                </div>
+                <Form.Item name="apply_scope" noStyle>
+                    <Radio.Group className="flex gap-4 mb-3">
+                        <Radio id="scope_all" name="apply_scope" value="all">
+                            Áp dụng toàn bộ sản phẩm
+                        </Radio>
+                        <Radio id="scope_category" name="apply_scope" value="category">
+                            Áp dụng theo danh mục
+                        </Radio>
+                    </Radio.Group>
+                </Form.Item>
 
-                {formData.apply_scope === "category" && (
+                {applyScope === "category" && (
                     <div className="voucher-category-scope">
                         <label className="voucher-label">Danh mục áp dụng</label>
                         <MultiSelect
@@ -465,6 +395,7 @@ function VoucherDetail({ getCategoryList, getCategoryDetailList }: Props) {
                 )}
             </div>
         </div>
+        </AppForm>
     );
 }
 

@@ -1,11 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
-import App from './App';
+import App from './app/App';
 import reportWebVitals from './reportWebVitals';
-import 'primeicons/primeicons.css';
 import 'swiper/css';
-import "primereact/resources/themes/lara-light-cyan/theme.css";
 
 
 const root = ReactDOM.createRoot(

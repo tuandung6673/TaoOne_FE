@@ -1,0 +1,139 @@
+@import "../../../shared/styles/legacy-vars";
+
+/* LoginForm.scss */
+
+.login-container {
+    width: 100%;
+    height: 100vh;
+    background-image: url('../assets/bg.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+}
+
+.login-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    img {
+        width: 100%;
+        height: 100%;
+    }
+}
+.login-form {
+    width: 500px;
+    padding: 20px;
+
+    // border: 1px solid #ddd;
+    border-radius: 5px;
+    background: rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    form {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        button {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 3px;
+            background-color: #7CBD43;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            &:hover {
+                background-color: $main-green-color-hover;
+            }
+        }
+        // Nút gửi là Button của antd: bỏ chiều cao, độ đậm chữ mặc định để giống nút cũ.
+        .login-submit.ant-btn {
+            height: auto;
+            font-family: var(--native-control-font);
+            font-weight: 400;
+            line-height: normal;
+            box-shadow: none;
+        }
+    }
+    .login-tabs {
+        display: flex;
+        margin-bottom: 20px;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.15);
+    }
+    .login-tab {
+        flex: 1;
+        padding: 10px;
+        border: none;
+        background: transparent;
+        color: #4a4a4a;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        transition: all 0.2s ease;
+        &:hover {
+            color: #1a1a1a;
+        }
+    }
+    .login-tab-active {
+        color: #2f6e14;
+        border-bottom: 2px solid #7CBD43;
+    }
+    .form-group {
+        // margin-bottom: 15px;
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .ant-form-item-label {
+            padding: 0;
+        }
+        .ant-form-item-label > label {
+            display: block;
+            height: auto;
+            margin-bottom: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: normal;
+            font-family: var(--page-font);
+            color: inherit;
+        }
+        // Ô nhập của antd chỉnh về nét như ô nhập thuần trước đây.
+        .ant-input,
+        .ant-input-affix-wrapper {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            background: #ffffff;
+            font-family: var(--native-control-font);
+            font-size: 13.3333px;
+            line-height: normal;
+            box-shadow: none;
+        }
+        .ant-input-affix-wrapper > input.ant-input {
+            padding: 0;
+            border: 0;
+            font-family: inherit;
+            font-size: inherit;
+            line-height: inherit;
+        }
+        .ant-input:focus,
+        .ant-input-affix-wrapper-focused {
+            border-color: #7CBD43;
+        }
+        .ant-form-item-has-error .ant-input,
+        .ant-form-item-has-error .ant-input-affix-wrapper {
+            border-color: #d92d20;
+        }
+    }
+}

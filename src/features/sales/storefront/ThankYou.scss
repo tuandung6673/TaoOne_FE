@@ -1,0 +1,55 @@
+.main-thank {
+    text-align: center;
+    padding: 30px 30px 20px 30px;
+    background-color: var(--bg-surface-alt);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    margin: 40px auto;
+    max-width: 500px;
+    box-shadow: var(--shadow-sm);
+    color: var(--text-primary);
+}
+
+.main-thank div {
+    margin-bottom: 15px;
+}
+
+.main-thank > div > span {
+    display: block;
+    // margin-bottom: 10px;
+    font-size: 16px;
+    font-weight: bold;
+    // color: $main-green-color;
+}
+
+.main-thank .anticon-check-circle {
+    font-size: 50px;
+    color: var(--accent);
+}
+
+.main-thank .customer-info {
+    display: inline;
+    font-weight: normal;
+    font-size: 20px;
+    color: var(--accent);
+}
+
+.main-thank .button-wrapper {
+    margin-top: 20px;
+}
+
+.main-thank .ant-btn.ant-btn.ant-btn.shop-btn {
+    --btn-bg: var(--accent);
+    --btn-border: var(--accent);
+    --btn-text: var(--text-on-accent);
+    --btn-hover-bg: var(--accent-hover);
+    --btn-hover-border: var(--accent-hover);
+    --btn-hover-text: var(--text-on-accent);
+}
+
+@media (max-width: 768px) {
+    .main-thank {
+        margin-left: 25px;
+        margin-right: 25px;
+    }
+}

@@ -1,0 +1,95 @@
+input[type="file"] {
+    display: none;
+}
+
+.product-detail {
+    .avatar {
+        border-radius: 10px;
+        box-shadow: 0 0 3px #b4b4b4;
+        padding: 0.5rem;
+        padding-bottom: 0;
+        
+        .avatar-preview {
+            border-radius: 8px;
+            overflow: hidden;
+            
+            img {
+                width: 100%;
+                height: auto;
+                display: block;
+            }
+        }
+        
+        .ant-btn.ant-btn.ant-btn {
+            margin-top: 0.5rem;
+            background: #007bff;
+            border-color: #007bff;
+            color: #ffffff;
+
+            &:hover {
+                background: #0056b3;
+                border-color: #0056b3;
+            }
+
+            &:disabled,
+            &.ant-btn-loading {
+                opacity: 0.6;
+            }
+        }
+    }
+}
+
+.addimage {
+    width: 100%;
+    height: 40px;
+}
+
+.description {
+    padding: 0.5rem;
+
+    .ant-tabs-tab {
+        font-weight: 700;
+        padding: 1.1rem 1.25rem;
+    }
+
+    .ant-tabs-tab + .ant-tabs-tab {
+        margin-left: 0;
+    }
+}
+
+.sub-image {
+    position: relative;
+    height: 90px;
+    img {
+        height: 100% !important;
+        width: 100%;
+    }
+}
+.add-image {
+    box-shadow: 0 0 3px #b4b4b4;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.delete-button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    display: none;
+    background: red;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    width: 20px;
+    height: 20px;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+}
+
+.sub-image:hover .delete-button {
+    display: flex;
+}

@@ -1,0 +1,122 @@
+@import "../../../shared/styles/legacy-vars";
+
+.lead-form-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  background: var(--bg-surface);
+  padding: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+}
+
+.lead-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.lead-form-field,
+.lead-form-field-full {
+  .ant-form-item-label {
+    padding: 0 0 6px;
+  }
+
+  .ant-form-item-label > label {
+    display: block;
+    height: auto;
+    font-size: inherit;
+    color: inherit;
+  }
+
+  // Chữ lỗi và viền đỏ do Form của antd quản lý, chỉnh về nét như trước.
+  .ant-form-item-explain {
+    min-height: 0;
+  }
+
+  .ant-form-item-explain-error {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: normal;
+    color: var(--danger);
+  }
+
+  .ant-form-item-has-error .ant-input.ant-input {
+    border-color: rgba(217, 45, 32, 0.55) !important;
+    box-shadow: none;
+  }
+}
+
+.lead-form-field-full {
+  grid-column: 1 / -1;
+}
+
+.lead-form-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.lead-form-actions {
+  margin-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.lead-form-actions .ant-btn.ant-btn.ant-btn.shop-btn {
+  --btn-bg: #{$main-green-color};
+  --btn-border: #{$main-green-color};
+  --btn-text: #ffffff;
+  --btn-hover-bg: #{$main-green-color-hover};
+  --btn-hover-border: #{$main-green-color-hover};
+  --btn-hover-text: #ffffff;
+
+  height: 42px;
+  border-radius: 999px;
+}
+
+.lead-form-policy {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.lead-form-thanks {
+  border: 1px solid var(--border-color);
+  border-radius: 24px;
+  background: var(--bg-surface);
+  padding: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+}
+
+.lead-form-thanks-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+}
+
+.lead-form-thanks-desc {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+.lead-form-thanks-actions {
+  margin-top: 14px;
+}
+
+.lead-form-thanks-actions .ant-btn.ant-btn.ant-btn.shop-btn {
+  --btn-bg: transparent;
+  --btn-border: #{$main-green-color};
+  --btn-text: #{$main-green-color};
+  --btn-hover-bg: #{$main-green-color};
+  --btn-hover-border: #{$main-green-color};
+  --btn-hover-text: var(--text-on-accent);
+
+  border-radius: 999px;
+}
+
+@media (max-width: 720px) {
+  .lead-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

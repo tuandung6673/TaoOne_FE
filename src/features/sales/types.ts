@@ -1,0 +1,113 @@
+export class UserInfo {
+    name: string = "";
+    phone: string = "";
+    email: string = "";
+    tp: string = "";
+    qh: string = "";
+    px: string = "";
+    address: string = "";
+}
+
+export interface OrderProductItem {
+    payment_id?: string;
+    product_id: string;
+    product_name: string;
+    img: string;
+    quantity: number;
+    price: number;
+    salePrice: number;
+    size?: string;
+    discount_amount?: number;
+}
+
+export class PaymentForm extends UserInfo {
+    id?: string | undefined = undefined;
+    payment_method: string = "";
+    note: string = "";
+    products?: OrderProductItem[] = [];
+    status?: number = 0;
+    total_bill?:number = 0;
+    date?:string = "";
+}
+
+export interface CartItem {
+    id: string;
+    name: string;
+    price: number;
+    salePrice: number;
+    img: string;
+    quantity: number;
+    category_code?: string;
+    category_detail_name?: string;
+    size?: string;
+}
+
+export interface VoucherCategoryDetail {
+    category_detail_id: string;
+}
+
+export interface VoucherCategory {
+    category_id: string;
+    category_details: VoucherCategoryDetail[];
+}
+
+export class VoucherModel {
+    id?: string = "";
+    code: string = "";
+    name: string = "";
+    discount_type: "percent" | "amount" = "percent";
+    discount_value: number = 0;
+    max_discount_amount?: number | null = null;
+    min_order_amount?: number | null = null;
+    start_date: string = "";
+    end_date: string = "";
+    usage_limit?: number | null = null;
+    usage_limit_per_user?: number | null = null;
+    status: number = 1;
+    apply_scope: "all" | "category" = "all";
+    categories: VoucherCategory[] = [];
+}
+
+export interface VoucherListItem {
+    id: string;
+    code: string;
+    name: string;
+    discount_type: "percent" | "amount";
+    discount_value: number;
+    start_date: string;
+    end_date: string;
+    usage_limit: number | null;
+    used_count: number;
+    status: number;
+}
+
+export interface CheckApplyVoucherCartLine {
+    product_id: string;
+    price: number;
+    quantity: number;
+}
+
+export interface CheckApplyVoucherRequest {
+    code: string;
+    phone: string | null;
+    cart: CheckApplyVoucherCartLine[];
+}
+
+export interface VoucherApplicableProduct {
+    product_id: string;
+    discount_amount: number;
+}
+
+export interface VoucherIneligibleProduct {
+    product_id: string;
+    reason: string;
+}
+
+export interface CheckApplyVoucherResult {
+    valid: boolean;
+    message: string;
+    voucher_id?: string;
+    discount_amount: number;
+    applicable_products: VoucherApplicableProduct[];
+    ineligible_products: VoucherIneligibleProduct[];
+}

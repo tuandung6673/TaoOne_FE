@@ -1,0 +1,133 @@
+import moment from "moment";
+import queryString from 'query-string';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from "react-router-dom";
+import { NewsDetail } from '../types';
+import { newsApi } from '../api';
+import './UserNewsDetail.scss';
+import AppBreadcrumb, { BreadcrumbEntry } from '../../../shared/ui/AppBreadcrumb';
+
+const HEADER_HEIGHT = 110;
+
+interface TocItem {
+    id: string;
+    text: string;
+    level: string;
+}
+
+const UserNewsDetail = () => {
+    const navigate = useNavigate();
+    const [tocItems, setTocItems] = useState<TocItem[]>([]);
+    const [newsDetail, setNewsDetail] = useState<NewsDetail>();
+    const [breadcrumbItems, setBreadcrumbItems] = useState<BreadcrumbEntry[]>([
+        { label: "Tin tức", url: "/news" }
+    ]);
+    const { newsSlug } = useParams();
+    const [relatedNews, setRelatedNews] = useState<NewsDetail[]>([]);
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (!newsSlug) return;
+
+        const fetchDetailNews = async () => {
+            const params = queryString.stringify({ id: null, slug: newsSlug });
+            const response = await newsApi.getNewsDetail(params);
+            setNewsDetail(response.data);
+            setBreadcrumbItems([
+                { label: "Tin tức", url: "/news" },
+                { label: response.data?.title || "" }
+            ]);
+        };
+
+        const fetchRelatedNews = async () => {
+            const params = queryString.stringify({ currentNews: newsSlug });
+            const response = await newsApi.getNewsRelated(params);
+            setRelatedNews(response.data.data);
+        };
+
+        fetchDetailNews();
+        fetchRelatedNews();
+
+        // Scroll to top and reset TOC while new content loads
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        setTocItems([]);
+    }, [newsSlug]);
+
+    useEffect(() => {
+        if (!contentRef.current) return;
+        const headers = contentRef.current.querySelectorAll("h2, h3");
+        const items: TocItem[] = [];
+        headers.forEach((header, index) => {
+            if (!(header as HTMLElement).id) {
+                (header as HTMLElement).id = `heading-${index}`;
+            }
+            items.push({
+                id: (header as HTMLElement).id,
+                text: header.textContent || "",
+                level: header.tagName,
+            });
+        });
+        setTocItems(items);
+    }, [newsDetail?.contentHtml]);
+
+    const handleTocClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>, targetId: string) => {
+        e.preventDefault();
+        const targetElement = document.getElementById(targetId);
+        if (targetElement) {
+            const targetPosition = targetElement.offsetTop - HEADER_HEIGHT;
+            window.scrollTo({
+                top: targetPosition,
+                behavior: 'smooth'
+            });
+        }
+    }, []);
+
+    return (
+        <div className="main">
+            <div className='header w-full'>
+                <AppBreadcrumb items={breadcrumbItems} homeUrl="/" />
+            </div>
+            <div className='news-detail'>
+                <div className='news-left'>
+                    <p className='news-title'>{newsDetail?.title}</p>
+                    <div className='news-time'>
+                        <span>TaoOne Team - </span><span>{moment(newsDetail?.publishedAt).format("DD/MM/YYYY")}</span>
+                    </div>
+                    <b className='news-excerpt' dangerouslySetInnerHTML={{ __html: newsDetail?.excerpt || "" }}>
+                    </b>
+                    <div className='news-image w-full'>
+                        <img src={newsDetail?.thumbnailUrl} alt={newsDetail?.title} />
+                    </div>
+                    {tocItems.length > 0 && <nav className="toc">
+                        <div className='toc-title'>Mục lục</div>
+                        <div className='toc-list'>
+                            {tocItems.map((item) => (
+                                <div key={item.id} className={item.level.toLowerCase() + " toc-item"}>
+                                    <a href={`#${item.id}`} onClick={(e) => handleTocClick(e, item.id)}>{item.text}</a>
+                                </div>
+                            ))}
+                        </div>
+                    </nav>}
+                    <div className='news-content'>
+                        <div className='news-content-body' ref={contentRef} dangerouslySetInnerHTML={{ __html: newsDetail?.contentHtml || "" }}>
+
+                        </div>
+                    </div>
+                </div>
+                <div className='news-right'>
+                    <div className='news-related-title'>Bài viết liên quan</div>
+                    <div className='news-related'>
+                        {relatedNews.map((item) => (
+                            <div className='news-related-item' key={item.id} onClick={() => navigate(`/news/${item.slug}`)}>
+                                <img src={item.thumbnailUrl} alt={item.title} />
+                                <p className='news-related-item-title'>{item.title}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export default UserNewsDetail;

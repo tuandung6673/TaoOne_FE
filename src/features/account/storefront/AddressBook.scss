@@ -1,0 +1,183 @@
+.address-book {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.address-book-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+
+    h2 {
+        margin: 0;
+        font-size: 20px;
+        color: var(--text-primary);
+        white-space: nowrap;
+    }
+
+    .ant-btn {
+        flex: 0 0 auto;
+    }
+}
+
+.address-book-loading {
+    color: var(--text-secondary);
+}
+
+.address-book-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.address-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-surface-alt);
+}
+
+.address-card-main {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.address-card-name {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+}
+
+.address-card-badge {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--text-on-accent);
+}
+
+.address-card-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-color);
+
+    label {
+        font-size: 13px;
+        color: var(--text-secondary);
+        cursor: pointer;
+    }
+}
+
+.address-card-detail {
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.address-card-delete {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(229, 57, 53, 0.12);
+    color: var(--danger);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: all 0.2s ease;
+
+    &:hover {
+        background: var(--danger);
+        color: var(--text-on-accent);
+    }
+}
+
+.ant-modal.address-book-dialog {
+    .ant-modal-content {
+        padding: 1.5rem;
+    }
+
+    .ant-modal-header {
+        margin-bottom: 1.5rem;
+    }
+}
+
+// Ô đã chọn sẵn và bị khóa vẫn giữ màu như trước, chỉ mờ đi.
+:root:not([data-theme="dark"]) .address-card-footer .ant-checkbox-disabled {
+    opacity: 0.6;
+
+    .ant-checkbox-inner {
+        background: #06b6d4;
+        border-color: #06b6d4;
+
+        &::after {
+            border-color: #fff;
+        }
+    }
+}
+
+.address-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .form-group .ant-form-item-label {
+        padding-bottom: 6px;
+
+        > label {
+            line-height: 1.5;
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+    }
+
+    .form-group-checkbox {
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 8px;
+
+        label {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            cursor: pointer;
+        }
+    }
+
+}
+
+// Ô chọn chưa dùng được thì mờ đi như trước.
+.address-form .ant-select-disabled {
+    opacity: 0.6;
+}
+
+.address-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    // Nút nằm trong form nên đã cách 14px (gap), cộng 6px để vẫn cách 20px như cũ.
+    margin-top: 6px;
+
+    .ant-btn {
+        flex: 1;
+    }
+}

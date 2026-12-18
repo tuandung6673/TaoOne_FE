@@ -1,0 +1,268 @@
+@import "../../../shared/styles/legacy-vars";
+
+.main {
+    width: 70%;
+    margin: 0 auto;
+    padding: 0 10px;
+    box-sizing: border-box;
+
+    @media (min-width: 1200px) and (max-width: 1599px) {
+        width: 80%;
+    }
+
+    @media (max-width: 1200px) and (min-width: 769px) {
+        width: 80%;
+    }
+
+    @media (max-width: 768px) and (min-width: 577px) {
+        width: 95%;
+    }
+
+    @media (max-width: 576px) {
+        width: 100%;
+    }
+}
+
+.header {
+    .ant-breadcrumb {
+        width: 100%;
+        overflow: hidden;
+
+        ol {
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+
+        li {
+            min-width: 0; // allow flex children to shrink for ellipsis
+        }
+
+        .ant-breadcrumb-link {
+            display: inline-block;
+            vertical-align: top;
+            line-height: 20px;
+            max-width: 40vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .ant-breadcrumb .ant-breadcrumb-link {
+            max-width: 55vw;
+        }
+    }
+}
+
+.news-detail {
+    display: grid;
+    grid-template-columns: 3fr 1fr;
+    gap: 15px;
+    .news-right {
+        position: sticky;
+        top: 70px;
+        height: fit-content;
+        max-height: calc(100vh - 40px);
+    }
+    @media (max-width: 576px) {
+        grid-template-columns: 1fr;
+        .news-right {
+            display: none;
+        }
+    }
+}
+
+// .news-left renders raw CMS HTML (news-content-body, dangerouslySetInnerHTML).
+// Only the card background/default text color follow the theme tokens —
+// any inline color an editor applied by hand in TinyMCE (forecolor) still
+// wins via CSS specificity, so hand-colored text is unaffected either way.
+.news-left {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0 50px 30px 50px;
+}
+
+.news-right {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    padding: 0 20px 20px 20px;
+}
+
+.news-image {
+    display: flex;
+    justify-content: center;
+    img {
+        max-width: 100%;
+        object-fit: cover;
+    }
+}
+
+// Fixed (not token-driven) green: .news-left is always white regardless of
+// theme, and the dark-mode accent shade is tuned for dark backgrounds.
+.news-title {
+    margin: 12px 0;
+    font-size: 32px;
+    font-weight: 600;
+    color: $main-green-color;
+}
+
+.news-related-title {
+    padding: 12px 12px 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.news-excerpt {
+    font-size: 16px;
+}
+
+.news-related {
+    .news-related-item {
+        background: var(--bg-surface-alt);
+        border-radius: 8px;
+        padding: 12px;
+        margin-bottom: 10px;
+        // box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        cursor: pointer;
+        
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        img {
+            width: 100%;
+            max-height: 165px;
+            object-fit: cover;
+            border-radius: 6px;
+            // margin-bottom: 8px;
+        }
+        
+        &-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin: 0;
+            line-height: 1.4;
+            display: -webkit-box;
+            line-clamp: 2;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    }
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.news-content {
+    h2 {
+        color: $main-green-color;
+    }
+}
+
+/* Ensure TinyMCE/content HTML is fully responsive and doesn't cause horizontal scroll */
+.news-content-body {
+    max-width: 100%;
+    overflow-x: hidden;
+    word-wrap: break-word;
+    overflow-wrap: anywhere;
+
+    img,
+    video,
+    canvas,
+    svg,
+    embed,
+    object {
+        max-width: 100% !important;
+        height: auto !important;
+        display: block;
+    }
+
+    figure {
+        max-width: 100% !important;
+        margin: 16px auto;
+    }
+
+    iframe {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        display: block;
+    }
+
+    table {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-collapse: collapse;
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    pre,
+    code {
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 576px) {
+    .news-left {
+        padding: 0 16px 20px 16px;
+    }
+}
+
+.toc {
+    background: var(--bg-surface-alt);
+    margin: 30px 0;
+    padding: 20px 10px;
+    &-title {
+        display: block;
+        margin-bottom: 8px;
+        margin-left: 10px;
+        font-weight: bold;
+        color: var(--accent-blue);
+        background-color: var(--bg-surface-alt);
+        width: 100%;
+        font-size: 16px;
+        line-height: 155%;
+    }
+    &-list {
+        list-style: none;
+        padding-left: 10px;
+        margin: 0;
+
+        .h2 {
+            padding-left: 0;
+        }
+
+        .h3 {
+            padding-left: 20px;
+        }
+
+        a {
+            text-decoration: none;
+            line-height: 1.5;
+
+            color: var(--accent-blue) !important;
+            font-weight: 600;
+            &:link, &:visited, &:active {
+                color: inherit;
+                text-decoration: none;
+            }
+            &:hover {
+                color: $main-green-color !important;
+            }
+        }
+    }
+}
+
